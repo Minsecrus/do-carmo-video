@@ -1,0 +1,33 @@
+directories:
+  mirror_module_path: False
+  base: ""
+  subdirs:
+    output: "media/videos_gl"
+    raster_images: "assets/raster_images"
+    vector_images: "assets/vector_images"
+    sounds: "assets/sounds"
+    data: "assets/data"
+    downloads: "assets/downloads"
+  cache: "media/cache_gl"
+
+camera:
+  background_color: "#0B1020"
+  fps: 60
+  background_opacity: 1.0
+
+file_writer:
+  ffmpeg_bin: "ffmpeg"
+  video_codec: "libx264"
+  pixel_format: "yuv420p"
+
+text:
+  font: "Noto Sans SC"
+  alignment: "LEFT"
+
+tex:
+  template: "empty_ctex"
+
+scene:
+  show_animation_progress: False
+  leave_progress_bars: False
+  default_wait_time: 1.0

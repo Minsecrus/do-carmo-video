@@ -277,8 +277,8 @@ class Act8LoxodromeDerivation(Scene):
             rich_zh(r"正北经线方向为 $-\mathbf{x}_\theta$（向东北航行 $\theta'<0,\,\varphi'>0$），与 $\alpha'=\theta'\mathbf{x}_\theta+\varphi'\mathbf{x}_\varphi$ 夹角 $\beta$：", font_size=12.2, color=C_MUTED),
             MathTex(
                 r"\cos\beta = \frac{-\theta'}{\sqrt{(\theta')^2 + \sin^2\theta\,(\varphi')^2}}"
-                r"\;\Longrightarrow\; \tan\beta = -\sin\theta\,\frac{d\varphi}{d\theta}",
-                font_size=17, color=WHITE,
+                r"\;\overset{\sec^2\beta-1=\tan^2\beta}{\Longrightarrow}\; \tan\beta = -\sin\theta\,\frac{d\varphi}{d\theta}",
+                font_size=15.5, color=WHITE,
             ),
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.07)
         c1 = _fixed_w_card(s1_in, lw, C_BLUE_LIGHT, pad_y=0.11)
@@ -286,9 +286,9 @@ class Act8LoxodromeDerivation(Scene):
         s2_in = VGroup(
             rich_zh(r"2. 分离变量逐行积分（半角正切代换 $t = \tan(\theta/2)$）", font_size=14.5, color=C_GOLD, weight="BOLD"),
             MathTex(
-                r"d\varphi = -\tan\beta\,\frac{d\theta}{\sin\theta}"
-                r"\;\Longrightarrow\; \varphi - \varphi_0 = -\tan\beta \int \frac{d\theta}{2\sin\frac{\theta}{2}\cos\frac{\theta}{2}}",
-                font_size=16, color=WHITE,
+                r"d\varphi = -\tan\beta\,\frac{d\theta}{\sin\theta},"
+                r"\quad t=\tan\tfrac{\theta}{2}\;\Rightarrow\;\frac{d\theta}{\sin\theta}=\frac{dt}{t}",
+                font_size=15.5, color=WHITE,
             ),
             MathTex(
                 r"\varphi - \varphi_0 = -\tan\beta\,\ln\!\left(\tan\frac{\theta}{2}\right) = \tan\beta\cdot Y"
@@ -301,14 +301,14 @@ class Act8LoxodromeDerivation(Scene):
         s3_in = VGroup(
             rich_zh(r"3. 震撼结论：绕南北极转无穷多圈，总弧长居然有限！", font_size=14.5, color=C_GREEN, weight="BOLD"),
             MathTex(
-                r"ds = \sqrt{d\theta^2 + \sin^2\theta\,d\varphi^2} = \sqrt{1 + \tan^2\beta}\,d\theta = \frac{d\theta}{\cos\beta}",
-                font_size=16.5, color=WHITE,
+                r"ds = \sqrt{1 + \tan^2\beta}\,|d\theta| = \frac{|d\theta|}{\cos\beta}\;\;(\theta'<0)",
+                font_size=16, color=WHITE,
             ),
             MathTex(
-                r"L = \int_0^\pi \frac{d\theta}{\cos\beta} = \frac{\pi}{\cos\beta} < \infty"
-                r"\qquad (\text{e.g. }\beta = 60^\circ \implies L = 2\pi!)",
+                r"L = \int_0^\pi \frac{d\theta}{\cos\beta} = \frac{\pi}{\cos\beta} < \infty",
                 font_size=18, color=C_GREEN,
             ),
+            rich_zh(r"对照：$\beta=0^\circ\Rightarrow \pi$  ·  $60^\circ\Rightarrow 2\pi$  ·  $72^\circ\Rightarrow 10.17$", font_size=12.5, color=C_GOLD),
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.07)
         c3 = _fixed_w_card(s3_in, lw, C_GREEN, pad_y=0.11)
 
@@ -524,51 +524,61 @@ class Act11TorusAndArchimedesCalc(Scene):
 
         cw, ch = 6.12, 4.96
 
-        # Left card: Torus T^2 surface area
+        # Left card: Torus T^2 surface area (+ concrete numeric plug-in a=3, r=1!)
         t_lines = [
             rich_zh(r"1. 环面 $T^2$ 的表面积（do Carmo 例 5）", font_size=17, color=C_BLUE_LIGHT, weight="BOLD"),
-            rich_zh(r"参数化（挖掉两条零测圆周 $u=0, v=0$，$a > r > 0$）：", font_size=12.8, color=C_MUTED),
-            MathTex(r"\mathbf{x}(u,v)=\bigl((a+r\cos v)\cos u,\;(a+r\cos v)\sin u,\;r\sin v\bigr)", font_size=13.5, color=WHITE),
-            rich_zh(r"由第 6 幕已得 $E=(a+r\cos v)^2,\; F=0,\; G=r^2$：", font_size=12.8, color=C_MUTED),
-            MathTex(r"\sqrt{EG - F^2} = r(a + r\cos v) > 0", font_size=17.5, color=C_TEAL),
-            MathTex(r"A(T^2) = \int_0^{2\pi}\!\!\int_0^{2\pi} r(a + r\cos v)\,du\,dv", font_size=17.5, color=WHITE),
-            MathTex(r"= 2\pi r \int_0^{2\pi} (a + r\cos v)\,dv = 2\pi r\,\Bigl[av + r\sin v\Bigr]_0^{2\pi}", font_size=16.5, color=WHITE),
-            MathTex(r"A(T^2) = 4\pi^2 a r = (2\pi a)\cdot(2\pi r)", font_size=21, color=C_GOLD),
+            rich_zh(r"参数化（挖掉两条零测圆周 $u=0, v=0$，$a > r > 0$）：", font_size=12.5, color=C_MUTED),
+            MathTex(r"\mathbf{x}(u,v)=\bigl((a+r\cos v)\cos u,\;(a+r\cos v)\sin u,\;r\sin v\bigr)", font_size=13.2, color=WHITE),
+            MathTex(r"\sqrt{EG - F^2} = r(a + r\cos v) > 0", font_size=17, color=C_TEAL),
+            MathTex(r"A(T^2) = \int_0^{2\pi}\!\!\int_0^{2\pi} r(a + r\cos v)\,du\,dv", font_size=17, color=WHITE),
+            MathTex(r"= 2\pi r \int_0^{2\pi} (a + r\cos v)\,dv = 2\pi r\,\Bigl[av + r\sin v\Bigr]_0^{2\pi}", font_size=16, color=WHITE),
+            MathTex(r"A(T^2) = 4\pi^2 a r = (2\pi a)\cdot(2\pi r)", font_size=20, color=C_GOLD),
+            rich_zh(r"代入 $a=3,\; r=1$：$A = 4\pi^2(3)(1) = 12\pi^2 \approx 118.4$", font_size=13, color=C_GOLD, weight="BOLD"),
             Line(LEFT * 2.76, RIGHT * 2.76, color=C_PANEL_BORDER, stroke_width=1.0),
-            rich_zh(r"• 帕普斯直觉：大圆周长 $2\pi a \times$ 管截圆周长 $2\pi r$！", font_size=13, color=C_GREEN),
-            rich_zh(r"• 为何精确相等？外侧多出的 $+r\cos v$ 与内侧缺少的 $-r\cos v$ 积分抵消为 $0$！", font_size=12.5, color="#CBD5E1"),
+            rich_zh(r"• 帕普斯直觉：大圆周长 $2\pi a \times$ 管截圆周长 $2\pi r$！", font_size=12.5, color=C_GREEN),
+            rich_zh(r"• 外侧 $+r\cos v$ 与内侧 $-r\cos v$ 积分精确抵消为 $0$！", font_size=12.2, color="#CBD5E1"),
         ]
-        card_l = _top_aligned_card(t_lines, cw, ch, C_BLUE_LIGHT, pad_x=0.26, pad_y=0.22, buff=0.135)
+        card_l = _top_aligned_card(t_lines, cw, ch, C_BLUE_LIGHT, pad_x=0.26, pad_y=0.20, buff=0.125)
 
-        # Right card: Archimedes Hat-Box Theorem (Spherical Zone == Cylinder Band!)
+        # Right card: Archimedes Hat-Box Theorem (+ explicit dz=-R sinθ dθ & R=1, z∈[0,0.5] check!)
         a_lines = [
             rich_zh(r"2. 阿基米德「帽子箱」等面积定理", font_size=17, color=C_GOLD, weight="BOLD"),
-            rich_zh(r"半径 $R$ 的球面：$E=R^2,\; F=0,\; G=R^2\sin^2\theta$：", font_size=12.8, color=C_MUTED),
-            MathTex(r"\sqrt{EG - F^2} = R^2\sin\theta", font_size=17.5, color=C_GOLD),
-            rich_zh(r"两水平面 $z=z_1 < z_2$ 截出球带（$\cos\theta_1=\frac{z_2}{R},\;\cos\theta_2=\frac{z_1}{R}$）：", font_size=12.5, color=C_MUTED),
-            MathTex(r"A_{\mathrm{zone}} = \int_0^{2\pi}\!\!\int_{\theta_1}^{\theta_2} R^2\sin\theta\,d\theta\,d\varphi", font_size=17.5, color=WHITE),
-            MathTex(r"= 2\pi R^2(\cos\theta_1 - \cos\theta_2) = 2\pi R\,(z_2 - z_1) = A_{\mathrm{cyl}}!", font_size=16.5, color=C_GREEN),
-            MathTex(r"z_1=-R,\; z_2=R \;\Longrightarrow\; A(S^2) = 4\pi R^2", font_size=19, color=C_GOLD),
+            rich_zh(r"半径 $R$ 的球面：$E=R^2,\; F=0,\; G=R^2\sin^2\theta$：", font_size=12.5, color=C_MUTED),
+            MathTex(r"\sqrt{EG - F^2} = R^2\sin\theta", font_size=17, color=C_GOLD),
+            rich_zh(r"两水平面 $z=z_1 < z_2$（$\cos\theta_1=\frac{z_2}{R},\;\cos\theta_2=\frac{z_1}{R}$）：", font_size=12.2, color=C_MUTED),
+            MathTex(r"A_{\mathrm{zone}} = 2\pi R^2\int_{\theta_1}^{\theta_2}\sin\theta\,d\theta = 2\pi R^2\bigl[-\cos\theta\bigr]_{\theta_1}^{\theta_2}", font_size=15.5, color=WHITE),
+            MathTex(r"= 2\pi R^2(\cos\theta_1 - \cos\theta_2) = 2\pi R\,(z_2 - z_1) = A_{\mathrm{cyl}}!", font_size=15.8, color=C_GREEN),
+            MathTex(r"z_1=-R,\; z_2=R \;\Longrightarrow\; A(S^2) = 4\pi R^2", font_size=18, color=C_GOLD),
+            rich_zh(r"代入 $R=1,\; z\in[0,\,0.5]$：$A = 2\pi(1)(0.5) = \pi \approx 3.14$", font_size=13, color=C_GOLD, weight="BOLD"),
             Line(LEFT * 2.76, RIGHT * 2.76, color=C_PANEL_BORDER, stroke_width=1.0),
-            rich_zh(r"更强结论（任意区域保面积！令 $z = R\cos\theta$）：", font_size=13, color=C_PURPLE, weight="BOLD"),
-            MathTex(r"dA_{S^2} = R^2\sin\theta\,d\theta\,d\varphi = R\,d\varphi\,|dz| = dA_{C_0}\;\;\blacksquare", font_size=16.5, color="#E9D5FF"),
-            rich_zh(r"球面上任意形状小块，水平投影到外切圆柱面积都不变！", font_size=12.5, color="#CBD5E1"),
+            rich_zh(r"换元 $z = R\cos\theta \;\Rightarrow\; dz = -R\sin\theta\,d\theta$：", font_size=12.5, color=C_PURPLE, weight="BOLD"),
+            MathTex(r"dA_{S^2} = R^2\sin\theta\,d\theta\,d\varphi = R\,d\varphi\,|dz| = dA_{C_0}\;\;\blacksquare", font_size=15.8, color="#E9D5FF"),
         ]
-        card_r = _top_aligned_card(a_lines, cw, ch, C_GOLD, pad_x=0.26, pad_y=0.22, buff=0.135)
+        card_r = _top_aligned_card(a_lines, cw, ch, C_GOLD, pad_x=0.26, pad_y=0.20, buff=0.125)
 
         VGroup(card_l, card_r).arrange(RIGHT, buff=0.34).move_to(DOWN * 0.14)
 
-        self.play(FadeIn(card_l, shift=RIGHT * 0.14), run_time=1.05)
-        self.play(Indicate(card_l[1][7], color=C_GOLD, scale_factor=1.04), run_time=0.55)
-        self.wait(1.1)
+        # Progressive line-by-line reveal instead of a rushed 7.9s flash!
+        self.play(FadeIn(card_l[0]), FadeIn(*card_l[1][:3]), run_time=0.8)
+        self.play(FadeIn(card_l[1][3], shift=UP * 0.04), run_time=0.6)
+        self.play(FadeIn(card_l[1][4], shift=UP * 0.04), run_time=0.65)
+        self.play(FadeIn(card_l[1][5], shift=UP * 0.04), run_time=0.7)
+        self.play(FadeIn(card_l[1][6], card_l[1][7], shift=UP * 0.04), run_time=0.8)
+        self.play(Indicate(card_l[1][6], color=C_GOLD, scale_factor=1.04), run_time=0.55)
+        self.play(FadeIn(*card_l[1][8:], shift=UP * 0.04), run_time=0.7)
+        self.wait(1.6)
 
         cap = _swap_caption(
             self, cap,
-            r"兑现 §2-4 的彩蛋！换元 $z = R\cos\theta$ 立刻得出 $dA_{S^2} = R\,d\varphi\,|dz| = dA_{C_0}$——阿基米德把它刻在了墓碑上！",
+            r"兑现 §2-4 的彩蛋！换元 $dz=-R\sin\theta\,d\theta$ 立刻得出 $dA_{S^2}=R\,d\varphi\,|dz|=dA_{C_0}$——阿基米德把它刻在墓碑上！",
         )
-        self.play(FadeIn(card_r, shift=LEFT * 0.14), run_time=1.05)
+        self.play(FadeIn(card_r[0]), FadeIn(*card_r[1][:3]), run_time=0.8)
+        self.play(FadeIn(card_r[1][3], card_r[1][4], shift=UP * 0.04), run_time=0.75)
+        self.play(FadeIn(card_r[1][5], shift=UP * 0.04), run_time=0.75)
+        self.play(FadeIn(card_r[1][6], card_r[1][7], shift=UP * 0.04), run_time=0.8)
         self.play(Indicate(card_r[1][5], color=C_GOLD, scale_factor=1.03), run_time=0.55)
-        self.wait(1.8)
+        self.play(FadeIn(*card_r[1][8:], shift=UP * 0.04), run_time=0.8)
+        self.wait(2.4)
         self.play(FadeOut(*self.mobjects), run_time=0.55)
 
 
@@ -591,7 +601,7 @@ class Act13FirstFundOutro(Scene):
             MathTex(r"X = \varphi,\qquad Y = -\ln\tan\frac{\theta}{2} \;\;(R=1)", font_size=20, color=WHITE),
             MathTex(r"ds^2 = \sin^2\theta\,(dX^2 + dY^2) \;\; (E=G,\,F=0)", font_size=16, color=C_BLUE_LIGHT),
             rich_zh(r"$\checkmark$ 精确保持一切夹角（等角航线变直线）", font_size=14, color=C_GREEN),
-            rich_zh(r"$\times$ 面积放大 $1/\sin^2\theta$（格陵兰看似与非洲一样大！）", font_size=13.5, color=C_RED),
+            rich_zh(r"$\times$ 面积放大 $1/\sin^2\theta$（$70^\circ\mathrm{N}$ 格陵兰膨胀 $\approx 8.5\times$！）", font_size=13.0, color=C_RED),
         ], 5.65, 3.15, C_BLUE_LIGHT, pad_x=0.30, pad_y=0.28, buff=0.19).move_to(LEFT * 3.30 + UP * 0.25)
 
         vs_m = MathTex(r"\text{vs}", font_size=30, color=C_GOLD).move_to(UP * 0.25)

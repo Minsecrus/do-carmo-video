@@ -133,24 +133,24 @@ class Act3PatchDistortion3DGL(Scene):
 
     def construct(self):
         axes = ThreeDAxes(
-            x_range=(-1.8, 1.8, 0.9),
-            y_range=(-1.8, 1.8, 0.9),
-            z_range=(-1.2, 1.4, 0.65),
-            width=4.6,
-            height=4.6,
-            depth=3.2,
+            x_range=(-1.6, 1.6, 0.8),
+            y_range=(-1.6, 1.6, 0.8),
+            z_range=(-1.4, 1.4, 0.7),
+            width=4.4,
+            height=4.4,
+            depth=3.4,
         )
         axes.set_color(AXIS_COLOR)
-        ctr = axes.c2p(0.0, 0.0, -0.22)
-        self.frame.reorient(32, 58, 0, center=_screen_shifted_center(ctr, 32, 1.02), height=6.9)
+        ctr = axes.c2p(0.0, 0.0, -0.15)
+        self.frame.reorient(32, 58, 0, center=_screen_shifted_center(ctr, 32, 1.05), height=7.0)
 
         header = make_header_gl(r"三、3D 实景：$E, F, G$ 如何实时刻画微元畸变")
         hud = _make_hud(
-            r"微元平行四边形实时度量",
-            r"z = 0.42\sin u\cos v + 0.34\,uv",
-            r"蓝箭 $\mathbf{x}_u$ 长度平方 $= E$",
-            r"绿箭 $\mathbf{x}_v$ 长度平方 $= G$",
-            r"金面面积 $= \sqrt{EG - F^2}$！",
+            r"心算友好曲面：双曲抛物面",
+            r"z = u v \;\;(z_u = v,\; z_v = u)",
+            r"$E=1+v^2$（蓝箭 $|\mathbf{x}_u|^2$），$F=uv$",
+            r"$G=1+u^2$（绿箭 $|\mathbf{x}_v|^2$）",
+            r"金面面积 $= \sqrt{EG - F^2} = \sqrt{1+u^2+v^2}$",
             C_GOLD,
             line1_color=C_BLUE_LIGHT,
             line2_color=C_GREEN,
@@ -158,11 +158,11 @@ class Act3PatchDistortion3DGL(Scene):
         )
 
         def surf_z(u: float, v: float) -> float:
-            return float(0.42 * np.sin(u) * np.cos(v) + 0.34 * u * v)
+            return float(u * v)
 
         def math_efg(u: float, v: float) -> tuple[float, float, float, float]:
-            zu = 0.42 * np.cos(u) * np.cos(v) + 0.34 * v
-            zv = -0.42 * np.sin(u) * np.sin(v) + 0.34 * u
+            zu = v
+            zv = u
             E = 1.0 + zu * zu
             F = zu * zv
             G = 1.0 + zv * zv
@@ -171,20 +171,20 @@ class Act3PatchDistortion3DGL(Scene):
 
         surf = ParametricSurface(
             lambda u, v: axes.c2p(u, v, surf_z(u, v)),
-            u_range=(-1.42, 1.42), v_range=(-1.42, 1.42),
+            u_range=(-1.18, 1.18), v_range=(-1.18, 1.18),
             resolution=(30, 30), color=C_BLUE, opacity=0.34,
         )
         surf.deactivate_depth_test()
         grid = Group()
-        for k in np.linspace(-1.40, 1.40, 7):
-            grid.add(ParametricCurve(lambda u, v0=k: axes.c2p(u, v0, surf_z(u, v0)), t_range=(-1.42, 1.42, 0.12), color=C_BLUE_LIGHT, stroke_width=1.05, stroke_opacity=0.40))
-            grid.add(ParametricCurve(lambda v, u0=k: axes.c2p(u0, v, surf_z(u0, v)), t_range=(-1.42, 1.42, 0.12), color=C_GREEN, stroke_width=1.05, stroke_opacity=0.36))
+        for k in np.linspace(-1.15, 1.15, 7):
+            grid.add(ParametricCurve(lambda u, v0=k: axes.c2p(u, v0, surf_z(u, v0)), t_range=(-1.18, 1.18, 0.10), color=C_BLUE_LIGHT, stroke_width=1.05, stroke_opacity=0.40))
+            grid.add(ParametricCurve(lambda v, u0=k: axes.c2p(u0, v, surf_z(u0, v)), t_range=(-1.18, 1.18, 0.10), color=C_GREEN, stroke_width=1.05, stroke_opacity=0.36))
 
         s_trk = ValueTracker(0.0)
 
         def cur_uv() -> tuple[float, float]:
             s = s_trk.get_value()
-            return float(0.95 * np.cos(s)), float(0.95 * np.sin(s))
+            return float(1.00 * np.cos(s)), float(0.80 * np.sin(s))
 
         eps = 1e-4
 
@@ -209,48 +209,65 @@ class Act3PatchDistortion3DGL(Scene):
         p_dot = _make_dot_gl(axes.c2p(u0, v0, surf_z(u0, v0)), C_GOLD, 0.092)
         p_dot.add_updater(lambda m: m.move_to(axes.c2p(*cur_uv(), surf_z(*cur_uv()))))
 
-        # Live E, F, G, sqrt(EG-F^2) readout card
+        # Live (u, v) input + E, F, G, sqrt(EG-F^2) readout card (随时暂停可心算！)
         e0, f0, g0, a0 = math_efg(u0, v0)
-        e_nm = DecimalNumber(e0, num_decimal_places=2, font_size=18, color=C_BLUE_LIGHT)
-        f_nm = DecimalNumber(f0, num_decimal_places=2, include_sign=True, font_size=18, color="#E9D5FF")
-        g_nm = DecimalNumber(g0, num_decimal_places=2, font_size=18, color=C_GREEN)
-        a_nm = DecimalNumber(a0, num_decimal_places=2, font_size=18, color=C_GOLD)
+        un_m = DecimalNumber(u0, num_decimal_places=2, include_sign=True, font_size=15, color=WHITE)
+        vn_m = DecimalNumber(v0, num_decimal_places=2, include_sign=True, font_size=15, color=WHITE)
+        uv_com = tex_gl(r",", font_size=15, color=WHITE)
+        uv_row = VGroup(
+            tex_gl(r"(u,v)=(", font_size=15, color=WHITE),
+            un_m,
+            uv_com,
+            vn_m,
+            tex_gl(r")", font_size=15, color=WHITE),
+        ).arrange(RIGHT, buff=0.06)
+        uv_com.align_to(un_m, DOWN).shift(DOWN * 0.02)
+        e_nm = DecimalNumber(e0, num_decimal_places=2, font_size=16, color=C_BLUE_LIGHT)
+        f_nm = DecimalNumber(f0, num_decimal_places=2, include_sign=True, font_size=16, color="#E9D5FF")
+        g_nm = DecimalNumber(g0, num_decimal_places=2, font_size=16, color=C_GREEN)
+        a_nm = DecimalNumber(a0, num_decimal_places=2, font_size=16, color=C_GOLD)
         rc_in = VGroup(
-            VGroup(tex_gl(r"E = |\mathbf{x}_u|^2 =", font_size=17, color=C_BLUE_LIGHT), e_nm).arrange(RIGHT, buff=0.08),
-            VGroup(tex_gl(r"F = \langle \mathbf{x}_u,\mathbf{x}_v\rangle =", font_size=17, color="#E9D5FF"), f_nm).arrange(RIGHT, buff=0.08),
-            VGroup(tex_gl(r"G = |\mathbf{x}_v|^2 =", font_size=17, color=C_GREEN), g_nm).arrange(RIGHT, buff=0.08),
-            VGroup(tex_gl(r"\sqrt{EG-F^2} =", font_size=17, color=C_GOLD), a_nm).arrange(RIGHT, buff=0.08),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.08)
-        rc = make_card_gl(rc_in, border_color=C_BLUE, pad_x=0.22, pad_y=0.12)
-        rc.next_to(hud, DOWN, buff=0.20, aligned_edge=LEFT)
+            uv_row,
+            VGroup(tex_gl(r"E = 1+v^2 =", font_size=15, color=C_BLUE_LIGHT), e_nm).arrange(RIGHT, buff=0.07),
+            VGroup(tex_gl(r"F = u v =", font_size=15, color="#E9D5FF"), f_nm).arrange(RIGHT, buff=0.07),
+            VGroup(tex_gl(r"G = 1+u^2 =", font_size=15, color=C_GREEN), g_nm).arrange(RIGHT, buff=0.07),
+            VGroup(tex_gl(r"\sqrt{EG-F^2} =", font_size=15, color=C_GOLD), a_nm).arrange(RIGHT, buff=0.07),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.065)
+        rc = make_card_gl(rc_in, border_color=C_BLUE, pad_x=0.20, pad_y=0.10)
+        rc.next_to(hud, DOWN, buff=0.15, aligned_edge=LEFT)
         rc.fix_in_frame()
 
-        cap = make_caption_gl(r"参数平面中大小固定的单位方格，映射到弯曲曲面上后既会拉伸也会扭斜——$E, F, G$ 精确记录这一切！")
+        cap = make_caption_gl(r"先在起点 $(u,v)=(1,0)$ 心算：$E=1.00,\;F=0.00,\;G=1+1^2=2.00,\;\sqrt{EG-F^2}=\sqrt{2}\approx 1.41$！")
         self.play(
             FadeIn(header), FadeIn(hud), FadeIn(rc), FadeIn(cap),
             ShowCreation(axes), FadeIn(surf), FadeIn(grid),
             FadeIn(rig_init), FadeIn(p_dot),
             run_time=1.05,
         )
+        self.wait(1.6)
         self.remove(rig_init)
         self.add(rig_dyn)
         self.bring_to_front(rig_dyn, p_dot)
+        un_m.add_updater(lambda d: (d.set_value(cur_uv()[0]), d.set_color(WHITE), d.fix_in_frame()))
+        vn_m.add_updater(lambda d: (d.set_value(cur_uv()[1]), d.set_color(WHITE), d.fix_in_frame()))
         e_nm.add_updater(lambda d: (d.set_value(math_efg(*cur_uv())[0]), d.set_color(C_BLUE_LIGHT), d.fix_in_frame()))
         f_nm.add_updater(lambda d: (d.set_value(math_efg(*cur_uv())[1]), d.set_color("#E9D5FF"), d.fix_in_frame()))
         g_nm.add_updater(lambda d: (d.set_value(math_efg(*cur_uv())[2]), d.set_color(C_GREEN), d.fix_in_frame()))
         a_nm.add_updater(lambda d: (d.set_value(math_efg(*cur_uv())[3]), d.set_color(C_GOLD), d.fix_in_frame()))
 
-        self.play(
-            s_trk.animate.set_value(2.0 * np.pi),
-            self.frame.animate.reorient(62, 54, 0, center=_screen_shifted_center(ctr, 62, 1.02), height=6.8),
-            run_time=5.2,
-            rate_func=smooth,
-        )
         cap = _swap_caption_gl(
             self, cap,
-            r"观察读数：$F$ 在正负间连续摆动（夹角锐钝切换），而面积微元 $\sqrt{EG-F^2}$ 沿此轨迹始终严格大于 $1$！",
+            r"滑动点位观察：$F=uv$ 在四个象限正负切换（夹角锐钝变化），随时暂停都能心算核对每一项！",
         )
-        self.wait(0.85)
+        self.play(
+            s_trk.animate.set_value(2.0 * np.pi),
+            self.frame.animate.reorient(62, 54, 0, center=_screen_shifted_center(ctr, 62, 1.05), height=6.9),
+            run_time=6.4,
+            rate_func=smooth,
+        )
+        self.wait(1.2)
+        for _m in (rig_dyn, p_dot, un_m, vn_m, e_nm, f_nm, g_nm, a_nm):
+            _m.clear_updaters()
         _fade_out_all(self, run_time=0.55)
 
 
@@ -341,7 +358,7 @@ class Act5HelicoidAndCyl3DGL(Scene):
         self.play(FadeOut(hud_a), FadeOut(lock_card), FadeOut(cyl_end), run_time=0.45)
 
         # ---- PART B: Helicoid x(u,v) = (v cos u, v sin u, a u) ----
-        a_hel = 0.42
+        a_hel = 0.50  # clean a² = 0.25 so v=0 -> E=0.25, v=1 -> E=1.25!
         self.frame.reorient(32, 64, 0, center=_screen_shifted_center(ctr, 32, 0.98), height=6.6)
         hud_b = _make_hud(
             r"例 3：正螺面（Helicoid）",
@@ -398,13 +415,13 @@ class Act5HelicoidAndCyl3DGL(Scene):
         h_dot = _make_dot_gl(hel_xyz(u_fix, 0.05), C_GOLD, 0.092)
         h_dot.add_updater(lambda m: m.move_to(hel_xyz(u_fix, v_trk.get_value())))
 
-        # Live readout card for v and E = v^2 + a^2
+        # Live readout card for v and E = v^2 + a^2 (exact initial value at v=0.05!)
         vn = DecimalNumber(0.05, num_decimal_places=2, font_size=18, color=C_GREEN)
-        en = DecimalNumber(a_hel * a_hel, num_decimal_places=2, font_size=18, color=C_RED)
+        en = DecimalNumber(0.05**2 + a_hel * a_hel, num_decimal_places=2, font_size=18, color=C_RED)
         hc_in = VGroup(
-            rich_zh_gl(r"（取螺距参数 $a = 0.42$）", font_size=12.5, color=C_MUTED),
+            rich_zh_gl(r"（取 $a = 0.50,\; a^2 = 0.25$）", font_size=12.5, color=C_MUTED),
             VGroup(tex_gl(r"v =", font_size=18, color=C_GREEN), vn).arrange(RIGHT, buff=0.08),
-            VGroup(tex_gl(r"E = v^2 + a^2 =", font_size=17, color=C_RED), en).arrange(RIGHT, buff=0.08),
+            VGroup(tex_gl(r"E = v^2 + 0.25 =", font_size=16, color=C_RED), en).arrange(RIGHT, buff=0.08),
             tex_gl(r"F = 0.00,\;\; G = 1.00", font_size=16, color=C_GOLD),
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.07)
         hc = make_card_gl(hc_in, border_color=C_PURPLE, pad_x=0.22, pad_y=0.12)
@@ -427,12 +444,16 @@ class Act5HelicoidAndCyl3DGL(Scene):
         en.add_updater(lambda d: (d.set_value(v_trk.get_value() ** 2 + a_hel * a_hel), d.set_color(C_RED), d.fix_in_frame()))
 
         self.play(
-            v_trk.animate.set_value(1.22),
-            self.frame.animate.reorient(62, 60, 0, center=_screen_shifted_center(ctr, 62, 0.98), height=6.5),
-            run_time=3.2,
+            v_trk.animate.set_value(1.00),
+            self.frame.animate.reorient(56, 60, 0, center=_screen_shifted_center(ctr, 56, 0.98), height=6.5),
+            run_time=2.6,
             rate_func=smooth,
         )
-        self.wait(0.8)
+        self.wait(1.1)
+        self.play(v_trk.animate.set_value(1.22), run_time=0.8, rate_func=smooth)
+        self.wait(0.7)
+        for _m in (hf_dyn, h_dot, vn, en):
+            _m.clear_updaters()
         _fade_out_all(self, run_time=0.55)
 
 
@@ -524,17 +545,23 @@ class Act9Loxodrome3DGL(Scene):
         ship = _make_dot_gl(lox_pt(th_start - 0.05), WHITE, 0.082)
         ship.add_updater(lambda m: m.move_to(lox_pt(th_trk.get_value())))
 
-        # Live readout card (on unit sphere R=1 for exact formula L = pi / cos(72°) = 10.17)
-        turn_n = DecimalNumber(0.0, num_decimal_places=2, font_size=17, color=C_GOLD)
-        arc_n = DecimalNumber(0.0, num_decimal_places=2, font_size=17, color=C_GREEN)
+        # Live readout card (explicitly note unit sphere R=1 + live colatitude θ with dynamic superscript °!)
+        th_deg_lbl = rich_zh_gl(r"余纬 $\theta =$", font_size=13.5, color=C_BLUE_LIGHT)
+        th_deg_n = DecimalNumber(np.rad2deg(th_start - 0.05), num_decimal_places=1, font_size=16, color=C_BLUE_LIGHT)
+        th_deg_sym = tex_gl(r"^\circ", font_size=14, color=C_BLUE_LIGHT)
+        th_row = VGroup(th_deg_lbl, th_deg_n, th_deg_sym).arrange(RIGHT, buff=0.06)
+        th_deg_sym.next_to(th_deg_n, RIGHT, buff=0.025, aligned_edge=UP).shift(UP * 0.02)
+        turn_n = DecimalNumber(0.0, num_decimal_places=2, font_size=16, color=C_GOLD)
+        arc_n = DecimalNumber(0.0, num_decimal_places=2, font_size=16, color=C_GREEN)
         rc_in = VGroup(
-            rich_zh_gl(r"航向角 $\beta = 72.0^\circ$（恒定）", font_size=14, color=C_RED, weight="BOLD"),
-            VGroup(rich_zh_gl(r"已绕圈数 $=$", font_size=14, color=C_GOLD), turn_n).arrange(RIGHT, buff=0.08),
-            VGroup(rich_zh_gl(r"弧长 $s(\theta) =$", font_size=14, color=C_GREEN), arc_n).arrange(RIGHT, buff=0.08),
-            rich_zh_gl(r"极限总长 $\pi/\cos 72^\circ \approx 10.17$", font_size=13, color=C_BLUE_LIGHT),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.08)
-        rc = make_card_gl(rc_in, border_color=C_GOLD, pad_x=0.22, pad_y=0.12)
-        rc.next_to(hud, DOWN, buff=0.18, aligned_edge=LEFT)
+            rich_zh_gl(r"单位球 $R=1$，$\beta = 72.0^\circ$", font_size=13.5, color=C_RED, weight="BOLD"),
+            th_row,
+            VGroup(rich_zh_gl(r"已绕圈数 $=$", font_size=13.5, color=C_GOLD), turn_n).arrange(RIGHT, buff=0.07),
+            VGroup(rich_zh_gl(r"弧长 $s(\theta) =$", font_size=13.5, color=C_GREEN), arc_n).arrange(RIGHT, buff=0.07),
+            rich_zh_gl(r"极限 $\pi/\cos 72^\circ \approx 10.17$", font_size=12.5, color=C_BLUE_LIGHT),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.065)
+        rc = make_card_gl(rc_in, border_color=C_GOLD, pad_x=0.20, pad_y=0.10)
+        rc.next_to(hud, DOWN, buff=0.16, aligned_edge=LEFT)
         rc.fix_in_frame()
 
         phi_0 = -tb * np.log(np.tan(th_start / 2.0))
@@ -556,6 +583,8 @@ class Act9Loxodrome3DGL(Scene):
         self.remove(lox_init)
         self.add(lox_dyn)
         self.bring_to_front(lox_dyn, pole_n, pole_s, ship)
+        th_deg_n.add_updater(lambda d: (d.set_value(float(np.rad2deg(th_trk.get_value()))), d.set_color(C_BLUE_LIGHT), d.next_to(th_deg_lbl, RIGHT, buff=0.07), d.fix_in_frame()))
+        th_deg_sym.add_updater(lambda m: (m.next_to(th_deg_n, RIGHT, buff=0.025, aligned_edge=UP).shift(UP * 0.02), m.fix_in_frame()))
         turn_n.add_updater(lambda d: (d.set_value(_turns()), d.set_color(C_GOLD), d.fix_in_frame()))
         arc_n.add_updater(lambda d: (d.set_value(_arclen()), d.set_color(C_GREEN), d.fix_in_frame()))
 
@@ -580,6 +609,8 @@ class Act9Loxodrome3DGL(Scene):
             rate_func=smooth,
         )
         self.wait(0.8)
+        for _m in (ship, th_deg_n, th_deg_sym, turn_n, arc_n):
+            _m.clear_updaters()
         _fade_out_all(self, run_time=0.55)
 
 

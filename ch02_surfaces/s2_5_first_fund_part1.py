@@ -426,7 +426,7 @@ class Act4ClassicEFGPart1(Scene):
             MathTex(r"\mathbf{y}_\theta=(-r\sin\theta,r\cos\theta,0)", font_size=13.5, color=C_GREEN),
             MathTex(r"E=1,\;\;F=0,\;\;G=r^2", font_size=17, color=C_GOLD),
             MathTex(r"ds^2 = dr^2 + r^2\,d\theta^2", font_size=16, color=C_TEAL),
-            rich_zh(r"同是平坦平面，换坐标 $G$ 变为 $r^2$！", font_size=12, color=C_MUTED),
+            rich_zh(r"例：$r=2\Rightarrow G=4$，$d\theta$ 拉长 $2$ 倍！", font_size=12, color=C_GOLD),
         ]
         card1 = _top_aligned_card(c1_lines, cw, ch, C_BLUE_LIGHT, pad_x=0.22, pad_y=0.20, buff=0.105)
 
@@ -462,30 +462,33 @@ class Act4ClassicEFGPart1(Scene):
             MathTex(r"G = \cos^2 u + \sin^2 u = 1", font_size=15, color=WHITE),
             MathTex(r"ds^2 = (v^2+a^2)\,du^2 + dv^2", font_size=16.5, color=C_GOLD),
             MathTex(r"EG - F^2 = v^2 + a^2 \ge a^2 > 0", font_size=14.5, color="#E9D5FF"),
-            rich_zh(r"螺旋线与直母线处处 $90^\circ$ 正交（$F=0$）！", font_size=12, color="#E9D5FF"),
+            rich_zh(r"例 $a=1$：$v=0\Rightarrow E=1$；$v=3\Rightarrow E=10$（一圈长 $2\pi\sqrt{10}\approx 19.9$）", font_size=11.2, color=C_GOLD),
         ]
         card3 = _top_aligned_card(c3_lines, cw, ch, C_PURPLE, pad_x=0.22, pad_y=0.20, buff=0.105)
 
         row = VGroup(card1, card2, card3).arrange(RIGHT, buff=0.28).move_to(DOWN * 0.14)
 
-        self.play(FadeIn(card1, shift=UP * 0.14), run_time=0.95)
-        self.wait(1.0)
+        self.play(FadeIn(card1[0]), FadeIn(*card1[1][:6]), run_time=0.8)
+        self.play(FadeIn(*card1[1][6:], shift=UP * 0.04), run_time=0.8)
+        self.wait(1.3)
 
         cap = _swap_caption(
             self, cap,
             r"例 2 太惊人了：圆柱面算出的 $ds^2 = du^2 + dv^2$ 与平坦平面一模一样——因为纸张卷成圆柱时「只弯不拉」！",
         )
-        self.play(FadeIn(card2, shift=UP * 0.14), run_time=0.95)
+        self.play(FadeIn(card2[0]), FadeIn(*card2[1][:6]), run_time=0.8)
+        self.play(FadeIn(*card2[1][6:], shift=UP * 0.04), run_time=0.85)
         self.play(Indicate(card2[1][10], color=C_GOLD, scale_factor=1.06), run_time=0.55)
-        self.wait(1.0)
+        self.wait(1.3)
 
         cap = _swap_caption(
             self, cap,
-            r"例 3（正螺面）：交叉项 $-v\sin u\cos u + v\cos u\sin u$ 精确相消得 $F=0$，说明每一条螺旋线都垂直于直母线！",
+            r"例 3（正螺面）：取 $a=1$，中心轴 $v=0$ 时 $E=1$，外缘 $v=3$ 时 $E=10$，一圈螺线长 $2\pi\sqrt{10}\approx 19.9$！",
         )
-        self.play(FadeIn(card3, shift=UP * 0.14), run_time=0.95)
+        self.play(FadeIn(card3[0]), FadeIn(*card3[1][:6]), run_time=0.8)
+        self.play(FadeIn(*card3[1][6:], shift=UP * 0.04), run_time=0.85)
         self.play(Indicate(card3[1][10], color=C_GOLD, scale_factor=1.05), run_time=0.55)
-        self.wait(1.7)
+        self.wait(2.2)
         self.play(FadeOut(*self.mobjects), run_time=0.55)
 
 
@@ -506,16 +509,16 @@ class Act6ClassicEFGPart2AndWarn(Scene):
         tw, th = 4.02, 3.30
 
         s_lines = [
-            rich_zh(r"例 4：单位球面 $S^2$（双坐标）", font_size=15.5, color=C_BLUE_LIGHT, weight="BOLD"),
-            rich_zh(r"(a) 球坐标（余纬 $\theta\in(0,\pi)$）：", font_size=12, color=C_MUTED),
-            MathTex(r"\mathbf{x}=(\sin\theta\cos\varphi,\,\sin\theta\sin\varphi,\,\cos\theta)", font_size=12.8, color=WHITE),
-            MathTex(r"E = 1,\;\; F = 0,\;\; G = \sin^2\theta", font_size=16, color=C_GOLD),
-            MathTex(r"ds^2 = d\theta^2 + \sin^2\theta\,d\varphi^2", font_size=15, color=C_BLUE_LIGHT),
+            rich_zh(r"例 4：单位球面 $S^2$（双坐标）", font_size=15, color=C_BLUE_LIGHT, weight="BOLD"),
+            MathTex(r"\mathbf{x}=(\sin\theta\cos\varphi,\,\sin\theta\sin\varphi,\,\cos\theta)", font_size=12.0, color=WHITE),
+            MathTex(r"\mathbf{x}_\theta=(\cos\theta\cos\varphi,\cos\theta\sin\varphi,-\sin\theta)", font_size=10.8, color=C_MUTED),
+            MathTex(r"\mathbf{x}_\varphi=(-\sin\theta\sin\varphi,\sin\theta\cos\varphi,0)", font_size=11.0, color=C_MUTED),
+            MathTex(r"E=1,\;\;F=0,\;\;G=\sin^2\theta", font_size=14.8, color=C_GOLD),
+            rich_zh(r"例 $\theta=30^\circ$：$G=\tfrac{1}{4}$，纬圈长 $=2\pi\cdot\tfrac{1}{2}=\pi$", font_size=11.2, color=C_BLUE_LIGHT),
             Line(LEFT * 1.6, RIGHT * 1.6, color=C_PANEL_BORDER, stroke_width=1.0),
-            rich_zh(r"(b) 球极投影（保角/等温坐标！）：", font_size=12, color=C_MUTED),
-            MathTex(r"E = G = \frac{4}{(u^2+v^2+1)^2},\;\; F = 0", font_size=14.5, color=C_TEAL),
+            MathTex(r"\mathbf{x}_N=\tfrac{(2u,\,2v,\,r^2-1)}{r^2+1}\;\Rightarrow\;E=G=\tfrac{4}{(r^2+1)^2},\;F=0", font_size=12.0, color=C_TEAL),
         ]
-        tc1 = _top_aligned_card(s_lines, tw, th, C_BLUE_LIGHT, pad_x=0.22, pad_y=0.18, buff=0.10)
+        tc1 = _top_aligned_card(s_lines, tw, th, C_BLUE_LIGHT, pad_x=0.20, pad_y=0.14, buff=0.075)
 
         g_lines = [
             rich_zh(r"例 5：函数图像 $z = f(x, y)$", font_size=15.5, color=C_GREEN, weight="BOLD"),
@@ -529,16 +532,17 @@ class Act6ClassicEFGPart2AndWarn(Scene):
         tc2 = _top_aligned_card(g_lines, tw, th, C_GREEN, pad_x=0.22, pad_y=0.18, buff=0.115)
 
         r_lines = [
-            rich_zh(r"例 6：旋转面与环面 $T^2$", font_size=15.5, color=C_PURPLE, weight="BOLD"),
-            MathTex(r"\mathbf{x}=\bigl(f(v)\cos u,\,f(v)\sin u,\,g(v)\bigr)", font_size=13, color=WHITE),
-            MathTex(r"E = f(v)^2,\;\; F = 0,\;\; G = (f')^2+(g')^2", font_size=13.2, color="#E9D5FF"),
-            rich_zh(r"（若母线按弧长参数化，则 $G \equiv 1$！）", font_size=11.8, color=C_MUTED),
+            rich_zh(r"例 6：旋转面与环面 $T^2$", font_size=15, color=C_PURPLE, weight="BOLD"),
+            MathTex(r"\mathbf{x}=\bigl(f(v)\cos u,\,f(v)\sin u,\,g(v)\bigr)", font_size=12.5, color=WHITE),
+            MathTex(r"\mathbf{x}_u=(-f\sin u,f\cos u,0),\;\mathbf{x}_v=(f'\cos u,f'\sin u,g')", font_size=10.5, color=C_MUTED),
+            MathTex(r"E = f(v)^2,\;\; F = 0,\;\; G = (f')^2+(g')^2", font_size=12.8, color="#E9D5FF"),
             Line(LEFT * 1.6, RIGHT * 1.6, color=C_PANEL_BORDER, stroke_width=1.0),
-            rich_zh(r"环面 $T^2$（$f=a+r\cos v,\,g=r\sin v$）：", font_size=11.8, color=C_MUTED),
-            MathTex(r"E=(a+r\cos v)^2,\;\; F=0,\;\; G=r^2", font_size=14, color=C_GOLD),
-            MathTex(r"\sqrt{EG-F^2} = r(a+r\cos v)", font_size=15, color=C_TEAL),
+            rich_zh(r"环面（$f=a+r\cos v,\,g=r\sin v$）：", font_size=11.5, color=C_MUTED),
+            MathTex(r"E=(a+r\cos v)^2,\;\; F=0,\;\; G=r^2", font_size=13.5, color=C_GOLD),
+            MathTex(r"\sqrt{EG-F^2} = r(a+r\cos v)", font_size=14.2, color=C_TEAL),
+            rich_zh(r"例 $a=3,r=1,v=0$：$E=16,G=1,\sqrt{EG}=4$", font_size=11.0, color=C_GOLD),
         ]
-        tc3 = _top_aligned_card(r_lines, tw, th, C_PURPLE, pad_x=0.22, pad_y=0.18, buff=0.095)
+        tc3 = _top_aligned_card(r_lines, tw, th, C_PURPLE, pad_x=0.20, pad_y=0.14, buff=0.072)
 
         top_row = VGroup(tc1, tc2, tc3).arrange(RIGHT, buff=0.28).move_to(UP * 0.88)
 

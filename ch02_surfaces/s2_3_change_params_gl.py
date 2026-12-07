@@ -175,10 +175,12 @@ class Act2OverlapCharts3DGL(Scene):
         et_num = DecimalNumber(0.0, num_decimal_places=2, include_sign=True, font_size=19, color=C_PURPLE)
         row_xe = VGroup(xi_lbl, xi_num, et_lbl, et_num).arrange(RIGHT, buff=0.08)
 
-        read_ttl = rich_zh_gl(r"金点 $p \in W$ 的实时双坐标：", font_size=14, color=C_GOLD, weight="BOLD")
+        read_ttl = rich_zh_gl(r"金点 $p \in W$ 实时双坐标：", font_size=14, color=C_GOLD, weight="BOLD")
+        trans_eq = tex_gl(r"u=0.3+\tfrac{\sqrt{3}}{2}\xi-\tfrac{1}{2}\eta+0.08\eta^2,\;\;v=\tfrac{1}{2}\xi+\tfrac{\sqrt{3}}{2}\eta", font_size=14, color=C_TEAL)
         arrow_leg = rich_zh_gl(r"箭色：青/绿 $\mathbf{x}_u,\mathbf{x}_v$  ·  紫/红 $\mathbf{y}_\xi,\mathbf{y}_\eta$", font_size=12, color="#CBD5E1")
-        read_inner = VGroup(read_ttl, row_uv, row_xe, arrow_leg).arrange(DOWN, aligned_edge=LEFT, buff=0.09)
-        read_card = make_card_gl(read_inner, border_color=C_BLUE, pad_x=0.22, pad_y=0.13)
+        read_inner = VGroup(read_ttl, row_uv, row_xe, trans_eq, arrow_leg).arrange(DOWN, aligned_edge=LEFT, buff=0.07)
+        _fit_w_gl(read_inner, 4.10)
+        read_card = make_card_gl(read_inner, border_color=C_BLUE, pad_x=0.20, pad_y=0.12)
         read_card.next_to(hud, DOWN, buff=0.22, aligned_edge=LEFT)
         read_card.fix_in_frame()
 
@@ -668,7 +670,7 @@ class Act9HeightAndDist3DGL(Scene):
             C_GOLD,
         )
 
-        R, r = 0.96, 0.40
+        R, r = 1.00, 0.40
 
         def torus_xyz(u: float, v: float) -> tuple[float, float, float]:
             rad = R + r * np.cos(v)
@@ -714,10 +716,12 @@ class Act9HeightAndDist3DGL(Scene):
         z_row = VGroup(z_tx, z_nm).arrange(RIGHT, buff=0.10)
         z_leg = VGroup(
             z_row,
-            rich_zh_gl(r"蓝点：极小值 $-1.36$", font_size=13, color=C_BLUE_LIGHT),
-            rich_zh_gl(r"红点：双鞍点 $\pm 0.56$（等高线分合！）", font_size=13, color=C_RED),
-            rich_zh_gl(r"金点：极大值 $+1.36$", font_size=13, color=C_GOLD),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.08)
+            rich_zh_gl(r"参数：$R=1.0,\; r=0.4$（临界值 $\pm(R\pm r)$）", font_size=12, color=C_TEAL),
+            rich_zh_gl(r"蓝点：极小值 $-(1.0+0.4)=-1.40$", font_size=12, color=C_BLUE_LIGHT),
+            rich_zh_gl(r"红点：双鞍点 $\pm(1.0-0.4)=\pm 0.60$", font_size=12, color=C_RED),
+            rich_zh_gl(r"金点：极大值 $+(1.0+0.4)=+1.40$", font_size=12, color=C_GOLD),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.06)
+        _fit_w_gl(z_leg, 4.10)
         z_card = make_card_gl(z_leg, border_color=C_GOLD, pad_x=0.22, pad_y=0.12)
         z_card.next_to(hud_a, DOWN, buff=0.22, aligned_edge=LEFT)
         z_card.fix_in_frame()
@@ -913,18 +917,18 @@ class Act12DiffeoGallery3DGL(Scene):
         # ---- MORPH 1: Sphere S^2 -> Ellipsoid (ax, by, cz) ----
         hud1 = _make_hud(
             r"实例 1：球面 $\cong$ 椭球面",
-            r"\varphi(x,y,z) = (ax,\; by,\; cz)",
-            r"$a=1.55,\; b=1.05,\; c=0.68 > 0$",
-            r"逆映射 $(x/a,\, y/b,\, z/c)$ 亦光滑",
-            r"双向 $C^\infty$：光滑拉伸不破坏微分结构！",
+            r"\varphi(x,y,z) = (1.5x,\; 1.0y,\; 0.5z)",
+            r"验：$(1,0,0)\mapsto(1.5,0,0)$，$(0,0,1)\mapsto(0,0,0.5)$",
+            r"逆映射 $(x/1.5,\; y,\; 2z)$ 双向光滑",
+            r"光滑拉伸不破坏微分结构！",
             C_BLUE_LIGHT,
         )
         m1 = ValueTracker(0.0)
 
         def _ell_pt(th: float, ph: float, s: float) -> np.ndarray:
-            a = 1.0 + s * 0.55
-            b = 1.0 + s * 0.05
-            c = 1.0 - s * 0.32
+            a = 1.0 + s * 0.50
+            b = 1.0
+            c = 1.0 - s * 0.50
             return axes.c2p(a * np.sin(th) * np.cos(ph), b * np.sin(th) * np.sin(ph), c * np.cos(th))
 
         def _build_morph1() -> Group:
@@ -962,19 +966,19 @@ class Act12DiffeoGallery3DGL(Scene):
         self.wait(0.95)
         self.play(FadeOut(hud1), FadeOut(d1_peak), run_time=0.45)
 
-        # ---- MORPH 2: Cylinder C -> Punctured plane R^2 \ {0} via (x,y,z) -> e^z (x,y) ----
+        # ---- MORPH 2: Cylinder C -> Punctured plane R^2 \ {0} via EXACT (x,y,z) -> e^z (x,y)! ----
         hud2 = _make_hud(
             r"实例 2：圆柱面 $\cong \mathbb{R}^2 \setminus \{0\}$",
             r"\varphi(\cos\theta,\sin\theta,z) = e^z(\cos\theta,\sin\theta)",
-            r"逆映射：$(u,v)\mapsto \left(\frac{u}{r},\,\frac{v}{r},\,\ln r\right)$（$r=\sqrt{u^2+v^2}$）",
-            r"$z\to-\infty$ 缩向红点空洞（永不触碰！）",
-            r"无限长圆柱光滑展开为穿孔平面！",
+            r"逆：$(u,v)\mapsto(\tfrac{u}{r},\,\tfrac{v}{r},\,\ln r)$",
+            r"验：$(1,0,\ln 2)\leftrightarrow(2,0)$，$(1,0,0)\leftrightarrow(1,0)$",
+            r"无限长圆柱精确展开为穿孔平面！",
             C_TEAL,
         )
         m2 = ValueTracker(0.0)
 
         def _cyl_pt(z: float, th: float, s: float) -> np.ndarray:
-            r_now = (1.0 - s) * 0.92 + s * (0.95 * np.exp(0.85 * z))
+            r_now = (1.0 - s) * 1.0 + s * float(np.exp(z))
             z_now = (1.0 - s) * z
             return axes.c2p(r_now * np.cos(th), r_now * np.sin(th), z_now)
 
@@ -1023,9 +1027,9 @@ class Act12DiffeoGallery3DGL(Scene):
         hud3 = _make_hud(
             r"实例 3：$S^2\setminus\{N,S\} \cong$ 圆柱面",
             r"\varphi(x,y,z) = \left(\frac{x}{\sqrt{1-z^2}},\,\frac{y}{\sqrt{1-z^2}},\,z\right)",
-            r"保持高度 $z$ 不变，沿水平径向推至圆柱",
-            r"必须挖掉南北极（$z=\pm 1$ 处分母为零）",
-            r"微分同胚（且 §2-5 将证它居然保面积！）",
+            r"逆：$\varphi^{-1}(u,v,z)=\bigl(u\sqrt{1-z^2},\,v\sqrt{1-z^2},\,z\bigr)$",
+            r"验：$(\tfrac{3}{5},0,\tfrac{4}{5})\leftrightarrow(1,0,\tfrac{4}{5})$（$\sqrt{1-z^2}=\tfrac{3}{5}$）",
+            r"微分同胚（§2-5 将证它居然保面积！）",
             C_PURPLE,
         )
         m3 = ValueTracker(0.0)

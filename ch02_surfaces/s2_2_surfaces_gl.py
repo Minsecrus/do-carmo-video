@@ -15,10 +15,12 @@ from pathlib import Path
 import numpy as np
 from manimlib import (
     DOWN,
+    DashedLine,
     DecimalNumber,
     FadeIn,
     FadeOut,
     Group,
+    Indicate,
     LEFT,
     Line,
     ParametricCurve,
@@ -144,101 +146,363 @@ class Act2PatchMapping3DGL(Scene):
     ENGINE = "manimgl"
 
     def construct(self):
+        # Strictly 1:1 uniform scale axes (1 math unit = 1.05 world unit)!
         axes = ThreeDAxes(
-            x_range=(-1.8, 1.8, 0.9),
-            y_range=(-1.8, 1.8, 0.9),
-            z_range=(-1.2, 1.8, 0.6),
-            width=4.2,
-            height=4.2,
-            depth=3.1,
+            x_range=(-1.8, 2.2, 1.0),
+            y_range=(-1.8, 1.8, 1.0),
+            z_range=(-1.2, 1.8, 1.0),
+            width=4.20,
+            height=3.78,
+            depth=3.15,
         )
         axes.set_color(AXIS_COLOR)
-        ctr = axes.c2p(0.0, 0.0, 0.25)
-        self.frame.reorient(34, 62, 0, center=_screen_shifted_center(ctr, 34, 1.12), height=7.25)
+        ctr = axes.c2p(0.2, 0.0, 0.25)
+        self.frame.reorient(34, 62, 0, center=_screen_shifted_center(ctr, 34, 1.25), height=7.45)
 
         header = make_header_gl(r"二、3D 实景：局部坐标片 $\mathbf{x}(u, v)$ 与切标架")
-        hud = _make_hud(
-            r"局部参数化 $\mathbf{x}: U \to V \cap S$",
-            r"\mathbf{x}(u,v) = \bigl(x(u,v),\,y(u,v),\,z(u,v)\bigr)",
-            r"红箭 $\mathbf{x}_u$、绿箭 $\mathbf{x}_v$ 沿坐标曲线相切",
-            r"紫箭 $\mathbf{x}_u \wedge \mathbf{x}_v$ 垂直于曲面",
-            r"正则性：$\mathbf{x}_u \wedge \mathbf{x}_v \neq \mathbf{0}$",
-            C_GOLD,
-            line2_color=C_PURPLE,
-        )
-        cap = make_caption_gl(r"先看一张平坦的二维开区域 $U \subset \mathbb{R}^2$（红色 $u$-线与绿色 $v$-线正交交织）")
+        hud_in = VGroup(
+            rich_zh_gl(r"具体例子：马鞍面 $q=(1,0)$", font_size=18, color=C_GOLD, weight="BOLD"),
+            tex_gl(r"\mathbf{x}(u,v) = \bigl(u,\;v,\;\tfrac{1}{2}(u^2-v^2)\bigr)", font_size=21, color=WHITE),
+            rich_zh_gl(r"点 $p=(1,0,0.5)$", font_size=15, color=C_GOLD),
+            VGroup(
+                rich_zh_gl(r"$\mathbf{x}_u=(1,0,1)$", font_size=15, color=C_RED),
+                rich_zh_gl(r"$\mathbf{x}_v=(0,1,0)$", font_size=15, color=C_GREEN),
+            ).arrange(RIGHT, buff=0.22),
+            rich_zh_gl(r"$\mathbf{x}_u\wedge\mathbf{x}_v=(-1,0,1)$，$\|\cdot\|=\sqrt{2}\approx 1.41$", font_size=15, color=C_PURPLE),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.10)
+        _fit_w_gl(hud_in, 4.10)
+        hud = make_card_gl(hud_in, border_color=C_GOLD, pad_x=0.24, pad_y=0.14)
+        hud.to_corner(UL, buff=0.30)
+        hud.fix_in_frame()
+        cap = make_caption_gl(r"先看平坦的二维参数网格 $(u,v)\in[-1.2,1.2]^2$（红 $u$-线与绿 $v$-线正交交织）")
 
         def surf_xyz(u: float, v: float, m: float) -> tuple[float, float, float]:
-            z_flat = -0.35
-            z_bent = 0.26 * (u**2 - v**2) + 0.42 * np.cos(0.75 * u) * np.cos(0.75 * v) + 0.15
+            z_flat = -0.55
+            z_bent = 0.5 * (u**2 - v**2)
             return u, v, (1.0 - m) * z_flat + m * z_bent
 
         def _build_patch(m: float) -> Group:
             s = ParametricSurface(
                 lambda u, v: axes.c2p(*surf_xyz(u, v, m)),
-                u_range=(-1.25, 1.25), v_range=(-1.25, 1.25),
+                u_range=(-1.2, 1.2), v_range=(-1.2, 1.2),
                 resolution=(26, 26), color=C_BLUE, opacity=0.42,
             )
             lines = Group()
-            for vv in np.linspace(-1.25, 1.25, 6):
+            for vv in np.linspace(-1.2, 1.2, 7):
                 lines.add(ParametricCurve(
                     lambda u, v0=vv: axes.c2p(*surf_xyz(u, v0, m)),
-                    t_range=(-1.25, 1.25, 0.08), color=C_RED, stroke_width=2.0, stroke_opacity=0.72,
+                    t_range=(-1.2, 1.2, 0.08), color=C_RED, stroke_width=2.0, stroke_opacity=0.72,
                 ))
-            for uu in np.linspace(-1.25, 1.25, 6):
+            for uu in np.linspace(-1.2, 1.2, 7):
                 lines.add(ParametricCurve(
                     lambda v, u0=uu: axes.c2p(*surf_xyz(u0, v, m)),
-                    t_range=(-1.25, 1.25, 0.08), color=C_GREEN, stroke_width=2.0, stroke_opacity=0.72,
+                    t_range=(-1.2, 1.2, 0.08), color=C_GREEN, stroke_width=2.0, stroke_opacity=0.72,
                 ))
             return Group(s, lines)
 
-        # Since surf_xyz is linear in m, Transform(flat, bent) is 100% mathematically exact and ~6x faster!
         static_patch = _build_patch(0.0)
         bent_target = _build_patch(1.0)
         self.play(FadeIn(header), FadeIn(hud), FadeIn(cap), ShowCreation(axes), FadeIn(static_patch), run_time=1.15)
         self.wait(0.8)
 
-        # Bend the flat coordinate grid smoothly into the 3D saddle-dome surface!
         cap = _swap_caption_gl(
             self, cap,
-            r"施加光滑映射 $\mathbf{x}(u, v)$：不撕裂、不自交、不捏尖，平坦 $(u, v)$ 网格优雅弯曲成三维曲面片 $V \cap S$！",
+            r"施加 $\mathbf{x}(u,v)=(u,v,\tfrac{1}{2}(u^2-v^2))$：平坦网格弯成马鞍面，不撕裂、不自交、不捏尖！",
         )
-        self.play(Transform(static_patch, bent_target), run_time=2.8, rate_func=smooth)
+        self.play(Transform(static_patch, bent_target), run_time=2.6, rate_func=smooth)
 
-        # Point q = (0.25, -0.25) tangent vectors x_u, x_v and normal x_u ∧ x_v
-        u0, v0 = 0.25, -0.25
-        eps = 1e-4
-        p0 = axes.c2p(*surf_xyz(u0, v0, 1.0))
-        xu = (axes.c2p(*surf_xyz(u0 + eps, v0, 1.0)) - axes.c2p(*surf_xyz(u0 - eps, v0, 1.0))) / (2 * eps)
-        xv = (axes.c2p(*surf_xyz(u0, v0 + eps, 1.0)) - axes.c2p(*surf_xyz(u0, v0 - eps, 1.0))) / (2 * eps)
-        xu = 1.05 * xu / np.linalg.norm(xu)
-        xv = 1.05 * xv / np.linalg.norm(xv)
-        xn = np.cross(xu, xv)
-        xn = 1.15 * xn / np.linalg.norm(xn)
+        # TRUE 1:1 proportional vectors at q = (1, 0) -> p = (1, 0, 0.5)!
+        p0 = axes.c2p(1.0, 0.0, 0.5)
+        p_xu = axes.c2p(2.0, 0.0, 1.5)       # x_u = (1, 0, 1), norm = sqrt(2)
+        p_xv = axes.c2p(1.0, 1.0, 0.5)       # x_v = (0, 1, 0), norm = 1
+        p_xuv = axes.c2p(2.0, 1.0, 1.5)
+        p_xn = axes.c2p(0.0, 0.0, 1.5)       # x_u ∧ x_v = (-1, 0, 1), norm = sqrt(2)
 
         tan_para = Polygon(
-            p0, p0 + 0.72 * xu, p0 + 0.72 * xu + 0.72 * xv, p0 + 0.72 * xv,
-            fill_color=C_GOLD, fill_opacity=0.35, stroke_color=C_GOLD, stroke_width=2.2,
+            p0, p_xu, p_xuv, p_xv,
+            fill_color=C_GOLD, fill_opacity=0.30, stroke_color=C_GOLD, stroke_width=2.2,
         )
         p_dot = Sphere(radius=0.095, color=C_GOLD, resolution=(20, 14)).move_to(p0)
-        au = arrow_3d_gl(p0, p0 + xu, color=C_RED, shaft_radius=0.036, tip_radius=0.09, tip_height=0.22, buff=0.08)
-        av = arrow_3d_gl(p0, p0 + xv, color=C_GREEN, shaft_radius=0.036, tip_radius=0.09, tip_height=0.22, buff=0.08)
-        an = arrow_3d_gl(p0, p0 + xn, color=C_PURPLE, shaft_radius=0.038, tip_radius=0.095, tip_height=0.24, buff=0.08)
+        au = arrow_3d_gl(p0, p_xu, color=C_RED, shaft_radius=0.036, tip_radius=0.09, tip_height=0.22, buff=0.08)
+        av = arrow_3d_gl(p0, p_xv, color=C_GREEN, shaft_radius=0.036, tip_radius=0.09, tip_height=0.22, buff=0.08)
+        an = arrow_3d_gl(p0, p_xn, color=C_PURPLE, shaft_radius=0.038, tip_radius=0.095, tip_height=0.24, buff=0.08)
+
+        # On-object camera-facing labels while paused!
+        rot_m = self.frame.get_orientation().as_matrix()
+        def _tag3d(expr: str, pos: np.ndarray, col: str, fs: int = 19):
+            t = tex_gl(expr, font_size=fs, color=col)
+            t.apply_matrix(rot_m)
+            t.move_to(pos)
+            t.deactivate_depth_test()
+            return t
+
+        lbl_p = _tag3d(r"p(1,0,0.5)", p0 + np.array([0.08, -0.62, -0.44]), C_GOLD, 18)
+        lbl_u = _tag3d(r"\mathbf{x}_u(1,0,1)", p_xu + np.array([0.55, -0.42, -0.22]), C_RED, 18)
+        lbl_v = _tag3d(r"\mathbf{x}_v(0,1,0)", p_xv + np.array([-0.46, 0.56, 0.22]), C_GREEN, 18)
+        lbl_n = _tag3d(r"\mathbf{x}_u\wedge\mathbf{x}_v=(-1,0,1)", p_xn + np.array([-0.82, -0.24, 0.28]), C_PURPLE, 17)
+        tags = Group(lbl_p, lbl_u, lbl_v, lbl_n)
+
         for m in (tan_para, p_dot, au, av, an):
             m.deactivate_depth_test()
 
         cap = _swap_caption_gl(
             self, cap,
-            r"在每点 $p = \mathbf{x}(q)$，红 $\mathbf{x}_u$ 与绿 $\mathbf{x}_v$ 线性无关，张开金色切平行四边形，紫法向 $\mathbf{x}_u \wedge \mathbf{x}_v \neq \mathbf{0}$！",
+            r"按真实 $1:1$ 比例画出 $q=(1,0)$ 处标架：红 $\mathbf{x}_u=(1,0,1)$ 长 $\sqrt{2}$，绿 $\mathbf{x}_v=(0,1,0)$ 长 $1$，金面积 $=\sqrt{2}$！",
         )
-        self.play(FadeIn(tan_para), FadeIn(p_dot), FadeIn(au), FadeIn(av), FadeIn(an), run_time=1.0)
-        self.bring_to_front(tan_para, au, av, an, p_dot, header, hud, cap)
-        self.play(self.frame.animate.increment_theta(58 * np.pi / 180), run_time=3.6, rate_func=smooth)
+        self.play(FadeIn(p_dot), FadeIn(lbl_p), run_time=0.5)
+        self.play(FadeIn(au), FadeIn(lbl_u), run_time=0.55)
+        self.play(FadeIn(av), FadeIn(lbl_v), run_time=0.55)
+        self.play(FadeIn(tan_para), FadeIn(an), FadeIn(lbl_n), run_time=0.75)
+        self.bring_to_front(tan_para, au, av, an, p_dot, tags, header, hud, cap)
+        self.wait(2.2)
+        self.play(FadeOut(tags), run_time=0.35)
+        self.play(self.frame.animate.increment_theta(54 * np.pi / 180), run_time=3.2, rate_func=smooth)
         self.wait(1.0)
 
         self.play(
             FadeOut(Group(axes, static_patch, tan_para, p_dot, au, av, an)),
             FadeOut(header), FadeOut(hud), FadeOut(cap),
+            run_time=0.65,
+        )
+
+
+# ===========================================================================
+# Act 3b (NEW): 3×2 雅可比矩阵 + 三块坐标面投影阴影手算实战（数-色-形强绑定！）
+# ===========================================================================
+class Act3bJacobianWorkedGL(Scene):
+    """左 3D 抛物面 z=x²+y² + 3 块真实阴影面积 (2, 2, 1)，右逐行手算 dx_q 与 ||x_u∧x_v||=3！"""
+
+    ENGINE = "manimgl"
+
+    def construct(self):
+        # Uniform 1:1 axes (1 math unit = 0.72 world units) in a clean corner room:
+        # Camera at theta=36°, phi=66° looks from (+x, -y, +z) toward (-x, +y, -z),
+        # so back walls x=-1.5 (yz), y=+2.4 (zx), z=0 (xy) sit BEHIND p=(1,1,2) with zero occlusion!
+        u_sc = 0.72
+        axes = ThreeDAxes(
+            x_range=(-1.5, 2.4, 1.0),
+            y_range=(-1.5, 2.4, 1.0),
+            z_range=(0.0, 6.2, 1.0),
+            width=3.9 * u_sc,
+            height=3.9 * u_sc,
+            depth=6.2 * u_sc,
+        )
+        axes.set_color(AXIS_COLOR)
+        ctr = axes.c2p(0.45, 0.45, 2.85)
+        th_deg = 16.0  # Well away from x=y (45°) so x_u=(1,0,2) and x_v=(0,1,2) spread wide!
+        # Positive shift along cam_right puts the 3D scene cleanly on the LEFT half!
+        self.frame.reorient(th_deg, 64, 0, center=_screen_shifted_center(ctr, th_deg, left_shift=-2.35), height=8.4)
+        rot_m = self.frame.get_orientation().as_matrix()
+
+        def _tag3d(expr: str, pos: np.ndarray, col: str, fs: int = 20):
+            t = tex_gl(expr, font_size=fs, color=col)
+            t.apply_matrix(rot_m)
+            t.move_to(pos)
+            t.deactivate_depth_test()
+            return t
+
+        header = make_header_gl(r"三（续）、代入实算：雅可比与三块投影阴影")
+        cap = make_caption_gl(
+            r"请记住我们的老熟人抛物面 $z=x^2+y^2$ 与整数点 $p=(1,1,2)$——从 §2-2 到 §2-5，我们都拿它亲手算透！"
+        )
+
+        # Back corner walls for coordinate-plane projections
+        wx, wy, wz = -1.5, 2.4, 0.0
+        wall_yz = Polygon(
+            axes.c2p(wx, -1.5, 0), axes.c2p(wx, wy, 0), axes.c2p(wx, wy, 6.2), axes.c2p(wx, -1.5, 6.2),
+            fill_color=C_PURPLE, fill_opacity=0.05, stroke_color=C_PURPLE, stroke_width=1.0, stroke_opacity=0.35,
+        )
+        wall_zx = Polygon(
+            axes.c2p(wx, wy, 0), axes.c2p(2.4, wy, 0), axes.c2p(2.4, wy, 6.2), axes.c2p(wx, wy, 6.2),
+            fill_color=C_TEAL, fill_opacity=0.05, stroke_color=C_TEAL, stroke_width=1.0, stroke_opacity=0.35,
+        )
+        wall_xy = Polygon(
+            axes.c2p(wx, -1.5, wz), axes.c2p(2.4, -1.5, wz), axes.c2p(2.4, wy, wz), axes.c2p(wx, wy, wz),
+            fill_color=C_BLUE, fill_opacity=0.05, stroke_color=C_BLUE, stroke_width=1.0, stroke_opacity=0.35,
+        )
+
+        # Paraboloid z = x² + y² clipped cleanly inside radius r <= 1.75 (z <= 3.06) so upper tangent para & shadows stay airy!
+        parab = ParametricSurface(
+            lambda r, a: axes.c2p(r * np.cos(a), r * np.sin(a), r**2),
+            u_range=(0.0, 1.75), v_range=(0.0, 2.0 * np.pi),
+            resolution=(18, 42), color=C_BLUE, opacity=0.30,
+        )
+        u_crv = ParametricCurve(
+            lambda u: axes.c2p(u, 1.0, u**2 + 1.0),
+            t_range=(-1.4, 1.45, 0.06), color=C_RED, stroke_width=2.6, stroke_opacity=0.80,
+        )
+        v_crv = ParametricCurve(
+            lambda v: axes.c2p(1.0, v, 1.0 + v**2),
+            t_range=(-1.4, 1.45, 0.06), color=C_GREEN, stroke_width=2.6, stroke_opacity=0.80,
+        )
+
+        # Key 3D corners at p = (1, 1, 2), x_u = (1, 0, 2), x_v = (0, 1, 2)
+        c_p = (1.0, 1.0, 2.0)
+        c_u = (2.0, 1.0, 4.0)
+        c_v = (1.0, 2.0, 4.0)
+        c_uv = (2.0, 2.0, 6.0)
+        c_n = (-1.0, -1.0, 3.0)  # p + (-2, -2, 1)
+
+        P = axes.c2p(*c_p)
+        PU = axes.c2p(*c_u)
+        PV = axes.c2p(*c_v)
+        PUV = axes.c2p(*c_uv)
+        PN = axes.c2p(*c_n)
+
+        p_dot = Sphere(radius=0.095, color=C_GOLD, resolution=(18, 12)).move_to(P)
+        p_lbl = _tag3d(r"p(1,1,2)", P + np.array([-0.48, -0.58, -0.26]), C_GOLD, 17)
+
+        # Red x_u = (1, 0, 2) + dashed staircase Δx=1, Δz=2
+        au = arrow_3d_gl(P, PU, color=C_RED, shaft_radius=0.036, tip_radius=0.09, tip_height=0.22, buff=0.07)
+        st_u1 = DashedLine(P, axes.c2p(2.0, 1.0, 2.0), color=C_RED, stroke_width=2.0, dash_length=0.08)
+        st_u2 = DashedLine(axes.c2p(2.0, 1.0, 2.0), PU, color=C_RED, stroke_width=2.0, dash_length=0.08)
+        lbl_xu = _tag3d(r"\mathbf{x}_u(1,0,2)", PU + np.array([0.82, -0.18, -0.16]), C_RED, 17)
+        lbl_dx = _tag3d(r"\Delta x=1", axes.c2p(1.62, 0.55, 1.48), C_RED, 14)
+        lbl_dz1 = _tag3d(r"\Delta z=2", axes.c2p(2.78, 0.85, 2.95), C_RED, 14)
+
+        # Green x_v = (0, 1, 2) + dashed staircase Δy=1, Δz=2
+        av = arrow_3d_gl(P, PV, color=C_GREEN, shaft_radius=0.036, tip_radius=0.09, tip_height=0.22, buff=0.07)
+        st_v1 = DashedLine(P, axes.c2p(1.0, 2.0, 2.0), color=C_GREEN, stroke_width=2.0, dash_length=0.08)
+        st_v2 = DashedLine(axes.c2p(1.0, 2.0, 2.0), PV, color=C_GREEN, stroke_width=2.0, dash_length=0.08)
+        lbl_xv = _tag3d(r"\mathbf{x}_v(0,1,2)", PV + np.array([-0.80, -0.05, 0.34]), C_GREEN, 17)
+
+        # Gold tangent parallelogram (true area = 3!)
+        tan_para = Polygon(P, PU, PUV, PV, fill_color=C_GOLD, fill_opacity=0.34, stroke_color=C_GOLD, stroke_width=2.5)
+        lbl_area = _tag3d(r"S=3", axes.c2p(1.55, 1.55, 4.78), C_GOLD, 19)
+
+        # 3 Projected shadow parallelograms on yz (purple, area=2), zx (teal, area=2), xy (blue, area=1)!
+        sh_yz = Polygon(
+            axes.c2p(wx, 1, 2), axes.c2p(wx, 1, 4), axes.c2p(wx, 2, 6), axes.c2p(wx, 2, 4),
+            fill_color=C_PURPLE, fill_opacity=0.42, stroke_color=C_PURPLE, stroke_width=2.4,
+        )
+        drop_yz = Group(
+            DashedLine(P, axes.c2p(wx, 1, 2), color=C_PURPLE, stroke_width=1.3, stroke_opacity=0.6),
+            DashedLine(PUV, axes.c2p(wx, 2, 6), color=C_PURPLE, stroke_width=1.3, stroke_opacity=0.6),
+        )
+        lbl_yz = _tag3d(r"yz:\,2", axes.c2p(wx, 1.55, 4.20) + np.array([-0.68, 0.0, 0.0]), C_PURPLE, 17)
+
+        sh_zx = Polygon(
+            axes.c2p(1, wy, 2), axes.c2p(2, wy, 4), axes.c2p(2, wy, 6), axes.c2p(1, wy, 4),
+            fill_color=C_TEAL, fill_opacity=0.42, stroke_color=C_TEAL, stroke_width=2.4,
+        )
+        drop_zx = Group(
+            DashedLine(P, axes.c2p(1, wy, 2), color=C_TEAL, stroke_width=1.3, stroke_opacity=0.6),
+            DashedLine(PUV, axes.c2p(2, wy, 6), color=C_TEAL, stroke_width=1.3, stroke_opacity=0.6),
+        )
+        lbl_zx = _tag3d(r"zx:\,2", axes.c2p(2.25, wy, 5.15) + np.array([0.45, 0.0, 0.35]), C_TEAL, 17)
+
+        sh_xy = Polygon(
+            axes.c2p(1, 1, wz), axes.c2p(2, 1, wz), axes.c2p(2, 2, wz), axes.c2p(1, 2, wz),
+            fill_color=C_BLUE_LIGHT, fill_opacity=0.44, stroke_color=C_BLUE_LIGHT, stroke_width=2.4,
+        )
+        drop_xy = Group(
+            DashedLine(P, axes.c2p(1, 1, wz), color=C_BLUE_LIGHT, stroke_width=1.3, stroke_opacity=0.6),
+            DashedLine(PU, axes.c2p(2, 1, wz), color=C_BLUE_LIGHT, stroke_width=1.3, stroke_opacity=0.6),
+        )
+        lbl_xy = _tag3d(r"xy:\,1", axes.c2p(1.55, 1.15, wz) + np.array([0.52, -0.45, 0.06]), C_BLUE_LIGHT, 17)
+
+        # Gold normal vector x_u ∧ x_v = (-2, -2, 1), norm = 3!
+        an = arrow_3d_gl(P, PN, color=C_GOLD, shaft_radius=0.040, tip_radius=0.098, tip_height=0.25, buff=0.07)
+        lbl_xn = _tag3d(r"(-2,-2,1)", PN + np.array([-0.22, -0.35, 0.34]), C_GOLD, 17)
+
+        for m in (p_dot, au, av, an, tan_para, st_u1, st_u2, st_v1, st_v2):
+            m.deactivate_depth_test()
+
+        # --- Right side: Fixed-in-frame progressive color-locked calculation panel ---
+        r_title = rich_zh_gl(r"抛物面 $\mathbf{x}(u,v)=(u,\,v,\,u^2+v^2)$", font_size=17, color=C_GOLD, weight="BOLD")
+        r_pt = rich_zh_gl(r"代入 $q=(1,1) \;\mapsto\; p=(1,1,2)$", font_size=15, color=C_BLUE_LIGHT)
+
+        row_u = tex_gl(r"\mathbf{x}_u = (1,\,0,\,2u)\big|_{(1,1)} = (1,\,0,\,2)", font_size=21, color=C_RED)
+        row_v = tex_gl(r"\mathbf{x}_v = (0,\,1,\,2v)\big|_{(1,1)} = (0,\,1,\,2)", font_size=21, color=C_GREEN)
+        row_j = VGroup(
+            tex_gl(r"d\mathbf{x}_q = \begin{pmatrix} 1 & 0 \\ 0 & 1 \\ 2 & 2 \end{pmatrix}", font_size=21, color=WHITE),
+            rich_zh_gl(r"第 1 列 = 红箭" + "\n" + r"第 2 列 = 绿箭", font_size=13, color=C_MUTED, aligned_edge=LEFT),
+        ).arrange(RIGHT, buff=0.22)
+
+        sub_hdr = rich_zh_gl(r"三个 $2\times 2$ 子式 $=$ 左图三块阴影（带符号）面积：", font_size=14, color=WHITE, weight="BOLD")
+        m_yz = rich_zh_gl(r"$yz$ 紫影：$\det\!\begin{pmatrix}0&1\\2&2\end{pmatrix}=-2$（面积 $2$）", font_size=14, color=C_PURPLE)
+        m_zx = rich_zh_gl(r"$zx$ 青影：$\det\!\begin{pmatrix}2&2\\1&0\end{pmatrix}=-2$（面积 $2$）", font_size=14, color=C_TEAL)
+        m_xy = rich_zh_gl(r"$xy$ 蓝影：$\det\!\begin{pmatrix}1&0\\0&1\end{pmatrix}=+1$（面积 $1$）", font_size=14, color=C_BLUE_LIGHT)
+
+        res_cross = tex_gl(r"\mathbf{x}_u \wedge \mathbf{x}_v = (-2,\;-2,\;1) \neq \mathbf{0}", font_size=21, color=C_GOLD)
+        res_norm = rich_zh_gl(r"$\|\mathbf{x}_u\wedge\mathbf{x}_v\| = \sqrt{(-2)^2+(-2)^2+1^2} = \sqrt{9} = 3$", font_size=15, color=C_GOLD, weight="BOLD")
+        res_note = rich_zh_gl(r"记住这个 $3$——§2-5 算 $\sqrt{EG-F^2}$ 还会再见到它！", font_size=13, color=C_TEAL)
+
+        r_content = VGroup(
+            r_title, r_pt, row_u, row_v, row_j,
+            sub_hdr, m_yz, m_zx, m_xy,
+            res_cross, res_norm, res_note,
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.14)
+        _fit_w_gl(r_content, 5.55)
+        if r_content.get_height() > 5.05:
+            r_content.set_height(5.05)
+        r_card = make_card_gl(r_content, border_color=C_GOLD, pad_x=0.28, pad_y=0.20, fill_opacity=0.88)
+        r_card.to_edge(RIGHT, buff=0.28).shift(DOWN * 0.04)
+        r_card.fix_in_frame()
+
+        # --- Synchronized animation ---
+        self.play(
+            FadeIn(header), FadeIn(cap),
+            ShowCreation(axes), FadeIn(wall_yz), FadeIn(wall_zx), FadeIn(wall_xy),
+            FadeIn(parab), ShowCreation(u_crv), ShowCreation(v_crv),
+            FadeIn(p_dot), FadeIn(p_lbl),
+            FadeIn(r_card[0]), FadeIn(r_title), FadeIn(r_pt),
+            run_time=1.3,
+        )
+        self.wait(0.8)
+
+        # Step 1: red x_u = (1, 0, 2) + staircase
+        cap = _swap_caption_gl(
+            self, cap,
+            r"先算红箭 $\mathbf{x}_u=(1,0,2)$：沿 $x$ 迈 $1$ 格、沿 $z$ 升 $2$ 格，它就是雅可比矩阵的第 $1$ 列！",
+        )
+        self.play(FadeIn(au), ShowCreation(st_u1), ShowCreation(st_u2), FadeIn(lbl_xu), FadeIn(lbl_dx), FadeIn(lbl_dz1), FadeIn(row_u), run_time=1.1)
+        self.wait(1.0)
+
+        # Step 2: green x_v = (0, 1, 2) + full matrix
+        cap = _swap_caption_gl(
+            self, cap,
+            r"再算绿箭 $\mathbf{x}_v=(0,1,2)$：沿 $y$ 迈 $1$ 格、沿 $z$ 升 $2$ 格，两列拼成 $3\times 2$ 矩阵 $d\mathbf{x}_q$！",
+        )
+        self.play(FadeIn(av), ShowCreation(st_v1), ShowCreation(st_v2), FadeIn(lbl_xv), FadeIn(row_v), FadeIn(row_j), run_time=1.1)
+        self.wait(1.1)
+
+        # Step 3: gold parallelogram + drop 3 color-locked shadows one by one!
+        cap = _swap_caption_gl(
+            self, cap,
+            r"为什么三个 $2\times 2$ 子式就是叉积分量？看金色平行四边形往三面墙投下的紫、青、蓝三块阴影！",
+        )
+        self.play(FadeOut(lbl_dx), FadeOut(lbl_dz1), FadeIn(tan_para), FadeIn(sub_hdr), run_time=0.8)
+        self.bring_to_front(au, av, p_dot, p_lbl, lbl_xu, lbl_xv)
+        self.play(FadeIn(drop_yz), FadeIn(sh_yz), FadeIn(lbl_yz), FadeIn(m_yz), run_time=0.95)
+        self.wait(0.7)
+        self.play(FadeIn(drop_zx), FadeIn(sh_zx), FadeIn(lbl_zx), FadeIn(m_zx), run_time=0.95)
+        self.bring_to_front(tan_para, au, av, p_dot, p_lbl, lbl_xu, lbl_xv, lbl_yz, lbl_zx)
+        self.wait(0.7)
+        self.play(FadeIn(drop_xy), FadeIn(sh_xy), FadeIn(lbl_xy), FadeIn(m_xy), run_time=0.95)
+        self.bring_to_front(tan_para, au, av, p_dot, p_lbl, lbl_xu, lbl_xv, lbl_yz, lbl_zx, lbl_xy)
+        self.wait(0.9)
+
+        # Step 4: cross product = (-2, -2, 1), norm = 3 (TRUE 1:1!)
+        cap = _swap_caption_gl(
+            self, cap,
+            r"三块阴影面积做三维勾股：$\sqrt{2^2+2^2+1^2}=\sqrt{9}=3$！金色切面真实面积正好是整数 $3$（正则）！",
+        )
+        self.play(FadeIn(an), FadeIn(lbl_xn), FadeIn(lbl_area), FadeIn(res_cross), FadeIn(res_norm), run_time=1.05)
+        self.play(FadeIn(res_note), Indicate(res_norm, color=C_GOLD), run_time=0.75)
+        self.bring_to_front(tan_para, au, av, an, p_dot, p_lbl, lbl_xu, lbl_xv, lbl_yz, lbl_zx, lbl_xy, lbl_xn, lbl_area)
+        self.wait(2.5)
+
+        # Gentle orbit to reveal true 3D depth of the 3 wall shadows
+        all_tags = Group(p_lbl, lbl_xu, lbl_xv, lbl_yz, lbl_zx, lbl_xy, lbl_xn, lbl_area)
+        self.play(FadeOut(all_tags), run_time=0.35)
+        self.play(self.frame.animate.increment_theta(-28 * np.pi / 180), run_time=2.6, rate_func=smooth)
+        self.wait(1.0)
+
+        self.play(
+            FadeOut(Group(axes, wall_yz, wall_zx, wall_xy, parab, u_crv, v_crv, p_dot, au, av, an, tan_para,
+                          st_u1, st_u2, st_v1, st_v2, sh_yz, sh_zx, sh_xy, drop_yz, drop_zx, drop_xy)),
+            FadeOut(header), FadeOut(r_card), FadeOut(cap),
             run_time=0.65,
         )
 
@@ -268,8 +532,8 @@ class Act4Counterexamples3DGL(Scene):
         hud1 = _make_hud(
             "反例 1：缺条件 1（可微性）",
             r"z = |x|",
-            r"左右两片平面沿 $y$ 轴硬折衔接",
-            r"在 $x = 0$ 处偏导 $z_x$ 不存在",
+            r"左侧斜率 $z_x=-1$，右侧斜率 $z_x=+1$",
+            r"在 $x = 0$ 处左右偏导不等（$-1\neq +1$）",
             "尖锐折痕：无唯一切平面！",
             C_RED,
         )
@@ -288,24 +552,33 @@ class Act4Counterexamples3DGL(Scene):
         hud2 = _make_hud(
             "反例 2：缺条件 3（正则性）",
             r"\mathbf{x}(u,v) = (u\cos v,\; u\sin v,\; u)",
-            r"$\mathbf{x}_v = (-u\sin v, u\cos v, 0)$",
-            r"$\|\mathbf{x}_u \wedge \mathbf{x}_v\| = \sqrt{2}\,u \to 0$",
-            r"在 $u = 0$ 捏缩成奇异尖点！",
+            r"$\mathbf{x}_u=(\cos v,\sin v,1)$，$\mathbf{x}_v=(-u\sin v,u\cos v,0)$",
+            r"$\|\mathbf{x}_u \wedge \mathbf{x}_v\| = \sqrt{2}\,u$（$u=1\Rightarrow 1.41$）",
+            r"在 $u = 0$ 捏缩归零成奇异尖点！",
             C_GOLD,
         )
-        u_trk = ValueTracker(1.22)
-        u_pre = tex_gl(r"\|\mathbf{x}_u \wedge \mathbf{x}_v\| =", font_size=21, color=C_GOLD)
-        u_num = DecimalNumber(np.sqrt(2.0) * 1.22, num_decimal_places=2, font_size=22, color=C_GOLD)
-        u_row = VGroup(u_pre, u_num).arrange(RIGHT, buff=0.08)
-        u_card = make_card_gl(u_row, border_color=C_GOLD, pad_x=0.22, pad_y=0.11)
+        u_trk = ValueTracker(1.00)
+        uv_pre = tex_gl(r"u =", font_size=20, color=C_BLUE_LIGHT)
+        uv_num = DecimalNumber(1.00, num_decimal_places=2, font_size=21, color=C_BLUE_LIGHT)
+        u_pre = tex_gl(r",\;\|\mathbf{x}_u \wedge \mathbf{x}_v\| =", font_size=19, color=C_GOLD)
+        u_num = DecimalNumber(np.sqrt(2.0), num_decimal_places=2, font_size=21, color=C_GOLD)
+        u_row = VGroup(uv_pre, uv_num, u_pre, u_num).arrange(RIGHT, buff=0.06)
+        _fit_w_gl(u_row, 4.10)
+        u_card = make_card_gl(u_row, border_color=C_GOLD, pad_x=0.20, pad_y=0.11)
         u_card.next_to(hud2, DOWN, aligned_edge=LEFT, buff=0.16)
         u_card.fix_in_frame()
+
+        def _upd_uv(d):
+            d.set_value(u_trk.get_value())
+            d.set_color(C_RED if u_trk.get_value() < 0.12 else C_BLUE_LIGHT)
+            d.fix_in_frame()
 
         def _upd_u(d):
             d.set_value(np.sqrt(2.0) * u_trk.get_value())
             d.set_color(C_RED if u_trk.get_value() < 0.12 else C_GOLD)
             d.fix_in_frame()
 
+        uv_num.add_updater(_upd_uv)
         u_num.add_updater(_upd_u)
 
         cone_surf = ParametricSurface(
@@ -326,10 +599,11 @@ class Act4Counterexamples3DGL(Scene):
         self.play(FadeOut(cap), FadeOut(hud1), FadeOut(Group(wing_l, wing_r, crease)), run_time=0.40)
         self.play(FadeIn(new_cap), FadeIn(hud2), FadeIn(u_card), FadeIn(cone_surf), FadeIn(ring_dyn), FadeIn(apex_dot), run_time=0.65)
         cap = new_cap
-        self.play(u_trk.animate.set_value(0.0), run_time=2.5, rate_func=smooth)
+        self.play(u_trk.animate.set_value(0.0), run_time=2.8, rate_func=smooth)
+        uv_num.clear_updaters()
         u_num.clear_updaters()
         ring_dyn.clear_updaters()
-        self.wait(1.0)
+        self.wait(1.2)
 
         # --- Counterexample 3: Figure-8 Cylinder x(t,z) = (sin t, sin 2t, z), t ∈ (-π, π)! ---
         hud3 = _make_hud(
@@ -566,11 +840,14 @@ class Act9HyperboloidPhase3DGL(Scene):
         card1.to_corner(UL, buff=0.30)
         card1.fix_in_frame()
 
-        a_trk = ValueTracker(0.85)
-        a_pre = tex_gl(r"a =", font_size=25, color=C_GOLD)
-        a_num = DecimalNumber(0.85, num_decimal_places=2, include_sign=True, font_size=26, color=C_GOLD)
-        a_row = VGroup(a_pre, a_num).arrange(RIGHT, buff=0.10)
-        card2 = make_card_gl(a_row, border_color=C_GOLD, pad_x=0.24, pad_y=0.12)
+        a_trk = ValueTracker(1.00)
+        a_pre = tex_gl(r"a =", font_size=21, color=C_GOLD)
+        a_num = DecimalNumber(1.00, num_decimal_places=2, include_sign=True, font_size=21, color=C_GOLD)
+        w_pre = tex_gl(r",\;\;\sqrt{|a|}=", font_size=20, color=C_TEAL)
+        w_num = DecimalNumber(1.00, num_decimal_places=2, font_size=21, color=C_TEAL)
+        a_row = VGroup(a_pre, a_num, w_pre, w_num).arrange(RIGHT, buff=0.07)
+        _fit_w_gl(a_row, 4.10)
+        card2 = make_card_gl(a_row, border_color=C_GOLD, pad_x=0.22, pad_y=0.12)
         card2.next_to(card1, DOWN, aligned_edge=LEFT, buff=0.15)
         card2.fix_in_frame()
 
@@ -583,10 +860,17 @@ class Act9HyperboloidPhase3DGL(Scene):
             d.set_value(0.0 if is_zero else v)
             col = C_RED if abs(v) < RED_THRESH else (C_TEAL if v > 0 else C_BLUE_LIGHT)
             d.set_color(col)
-            d.next_to(a_pre, RIGHT, buff=0.10)
+            d.next_to(a_pre, RIGHT, buff=0.07)
+            d.fix_in_frame()
+
+        def _upd_w(d):
+            v = abs(a_trk.get_value())
+            d.set_value(float(np.sqrt(max(0.0, v))))
+            d.set_color(C_RED if v < RED_THRESH else C_GOLD)
             d.fix_in_frame()
 
         a_num.add_updater(_upd_a)
+        w_num.add_updater(_upd_w)
 
         def _state_badge(txt: str, col: str) -> VGroup:
             m = make_card_gl(rich_zh_gl(txt, font_size=16, color=col, weight="BOLD"), border_color=col, pad_x=0.20, pad_y=0.10)
@@ -601,7 +885,7 @@ class Act9HyperboloidPhase3DGL(Scene):
 
         # Pure-NumPy in-place updated surfaces (50x faster than always_redraw ParametricSurface!)
         one_sheet = ParametricSurface(
-            lambda u, z: axes.c2p(np.sqrt(0.85 + z**2) * np.cos(u), np.sqrt(0.85 + z**2) * np.sin(u), z),
+            lambda u, z: axes.c2p(np.sqrt(1.00 + z**2) * np.cos(u), np.sqrt(1.00 + z**2) * np.sin(u), z),
             u_range=(0.0, 2.0 * np.pi), v_range=(-z_max, z_max),
             resolution=(40, 22), color=C_TEAL, opacity=0.46,
         )
@@ -658,22 +942,29 @@ class Act9HyperboloidPhase3DGL(Scene):
 
         two_sheets = Group(s_top, s_bot)
 
-        badge = _state_badge(r"$a > 0$：单叶双曲面（正则！）", C_TEAL)
-        cap = make_caption_gl(r"当 $a = +0.85 > 0$（正则值）：水平集是光滑连通的单叶双曲面，金色腰圆半径 $\sqrt{a}$！")
+        # Concrete sample point on waist (1,0,0) with outward gradient ∇f=(2,0,0) at a=+1!
+        w_pt = Sphere(radius=0.095, color=C_GOLD, resolution=(16, 12)).move_to(axes.c2p(1.0, 0.0, 0.0))
+        w_grad = arrow_3d_gl(axes.c2p(1.0, 0.0, 0.0), axes.c2p(1.92, 0.0, 0.0), color=C_RED, shaft_radius=0.036, tip_radius=0.09, tip_height=0.22, buff=0.06)
+        w_pt.deactivate_depth_test()
+        w_grad.deactivate_depth_test()
 
-        self.play(FadeIn(header), FadeIn(card1), FadeIn(card2), FadeIn(badge), FadeIn(cap), ShowCreation(axes), FadeIn(one_sheet), FadeIn(waist_dyn), run_time=1.15)
-        self.wait(1.2)
+        badge = _state_badge(r"$a=+1$：点 $(1,0,0),\;\nabla f=(2,0,0)$", C_TEAL)
+        cap = make_caption_gl(r"当 $a=+1.00$（正则值）：金色腰圆半径 $r=\sqrt{1}=1$，点 $(1,0,0)$ 处红箭梯度 $\nabla f=(2,0,0)\neq\mathbf{0}$！")
+
+        self.play(FadeIn(header), FadeIn(card1), FadeIn(card2), FadeIn(badge), FadeIn(cap), ShowCreation(axes), FadeIn(one_sheet), FadeIn(waist_dyn), FadeIn(w_pt), FadeIn(w_grad), run_time=1.2)
+        self.bring_to_front(w_pt, w_grad, header, card1, card2, badge, cap)
+        self.wait(1.8)
 
         # Pinch down to critical value a = 0!
         cap = _swap_caption_gl(
             self, cap,
-            r"令 $a \to 0$：腰圆不断收紧，在唯一临界值 $a = 0$ 处捏缩成双叶圆锥——原点出现奇异尖点！",
+            r"令 $a \to 0$：腰圆半径 $\sqrt{a}$ 缩到 $0$，在唯一临界值 $a = 0$ 处捏成双叶圆锥——$(0,0,0)$ 处 $\nabla f=\mathbf{0}$！",
         )
-        self.play(FadeOut(badge), run_time=0.15)
+        self.play(FadeOut(badge), FadeOut(w_pt), FadeOut(w_grad), run_time=0.22)
         self.play(a_trk.animate.set_value(0.0), run_time=2.6, rate_func=smooth)
         badge = _state_badge(r"$a = 0$：双叶圆锥（奇异！）", C_RED)
         self.play(FadeIn(badge), FadeIn(apex_pt), run_time=0.28)
-        self.wait(1.5)
+        self.wait(1.6)
 
         # Seamless swap at a = 0 cone into two-sheeted hyperboloid!
         one_sheet.clear_updaters()
@@ -686,17 +977,18 @@ class Act9HyperboloidPhase3DGL(Scene):
 
         cap = _swap_caption_gl(
             self, cap,
-            r"越过临界值进入 $a < 0$（正则值）：曲面上下分开成两片光滑的双叶双曲面——拓扑瞬间发生相变！",
+            r"越过 $a=0$ 到 $a=-1.00$：裂成上下两片光滑双叶双曲面，顶点 $(0,0,\pm 1)$ 处 $\nabla f=(0,0,\mp 2)\neq\mathbf{0}$！",
         )
         self.play(FadeOut(badge), FadeOut(apex_pt), run_time=0.18)
-        self.play(a_trk.animate.set_value(-0.75), run_time=2.6, rate_func=smooth)
-        badge = _state_badge(r"$a < 0$：双叶双曲面（正则！）", C_BLUE_LIGHT)
+        self.play(a_trk.animate.set_value(-1.00), run_time=2.6, rate_func=smooth)
+        badge = _state_badge(r"$a=-1$：顶点 $(0,0,\pm 1),\;\nabla f=(0,0,\mp 2)$", C_BLUE_LIGHT)
         self.play(FadeIn(badge), run_time=0.25)
         two_sheets.clear_updaters()
         self.play(self.frame.animate.increment_theta(38 * np.pi / 180), run_time=2.4, rate_func=smooth)
-        self.wait(1.1)
+        self.wait(1.2)
 
         a_num.clear_updaters()
+        w_num.clear_updaters()
         self.play(
             FadeOut(Group(axes, two_sheets)),
             FadeOut(header), FadeOut(card1), FadeOut(card2), FadeOut(badge), FadeOut(cap),
@@ -725,29 +1017,30 @@ class Act10TorusAndRevolution3DGL(Scene):
 
         header = make_header_gl(r"十、3D 实景：环面 $T^2$ 与旋转面扫掠")
 
-        # --- Part A: Torus (a = 1.05, r inflates from 0.42 -> 1.05 horn torus singularity!) ---
-        a_tor = 1.05
-        r_trk = ValueTracker(0.42)
+        # --- Part A: Torus (a = 1.00, r inflates from 0.40 -> 1.00 horn torus singularity!) ---
+        a_tor = 1.00
+        r_trk = ValueTracker(0.40)
 
         hud_t = _make_hud(
-            r"经典例 3：环面 $T^2$（$a=1.05$）",
-            r"\bigl(\sqrt{x^2+y^2} - a\bigr)^2 + z^2 = r^2",
-            r"临界圆 $\rho = a,\; z = 0$（对应 $f = 0$）",
-            r"当 $0 < r < a$ 时光滑无自交",
-            r"$r = a$ 触碰 $z$ 轴产生角环面奇点！",
+            r"经典例 3：环面 $T^2$（$a=1.00$）",
+            r"\bigl(\sqrt{x^2+y^2} - 1\bigr)^2 + z^2 = r^2",
+            r"临界圆 $\rho = 1,\; z = 0$（对应 $f = 0$）",
+            r"$r=0.40$ 时外点 $(1.4,0,0)$ 处 $f=0.16$",
+            r"$r = a = 1.00$ 碰 $z$ 轴产生角环面奇点！",
             C_GOLD,
         )
-        r_pre = tex_gl(r"r =", font_size=24, color=C_GOLD)
-        r_num = DecimalNumber(0.42, num_decimal_places=2, font_size=25, color=C_GOLD)
-        r_row = VGroup(r_pre, r_num).arrange(RIGHT, buff=0.09)
-        r_card = make_card_gl(r_row, border_color=C_GOLD, pad_x=0.24, pad_y=0.11)
+        r_pre = tex_gl(r"r =", font_size=23, color=C_GOLD)
+        r_num = DecimalNumber(0.40, num_decimal_places=2, font_size=24, color=C_GOLD)
+        a_fix = tex_gl(r",\;\;a = 1.00", font_size=20, color=C_GREEN)
+        r_row = VGroup(r_pre, r_num, a_fix).arrange(RIGHT, buff=0.08)
+        r_card = make_card_gl(r_row, border_color=C_GOLD, pad_x=0.22, pad_y=0.11)
         r_card.next_to(hud_t, DOWN, aligned_edge=LEFT, buff=0.15)
         r_card.fix_in_frame()
 
         def _upd_r(d):
             v = r_trk.get_value()
             d.set_value(v)
-            d.set_color(C_RED if v > 0.98 else C_GOLD)
+            d.set_color(C_RED if v > 0.94 else C_GOLD)
             d.fix_in_frame()
 
         r_num.add_updater(_upd_r)
@@ -757,9 +1050,9 @@ class Act10TorusAndRevolution3DGL(Scene):
         tv_grid = np.linspace(0.0, 2.0 * np.pi, 32)
         torus_dyn = ParametricSurface(
             lambda u, v: axes.c2p(
-                (a_tor + 0.42 * np.cos(v)) * np.cos(u),
-                (a_tor + 0.42 * np.cos(v)) * np.sin(u),
-                0.42 * np.sin(v),
+                (a_tor + 0.40 * np.cos(v)) * np.cos(u),
+                (a_tor + 0.40 * np.cos(v)) * np.sin(u),
+                0.40 * np.sin(v),
             ),
             u_range=(0.0, 2.0 * np.pi), v_range=(0.0, 2.0 * np.pi),
             resolution=(56, 32), color=C_GOLD, opacity=0.36,
@@ -770,7 +1063,7 @@ class Act10TorusAndRevolution3DGL(Scene):
 
         def _upd_torus(surf):
             rv = r_trk.get_value()
-            col = C_GOLD if rv < 0.98 else C_RED
+            col = C_GOLD if rv < 0.94 else C_RED
             _update_surface_vec(
                 surf, axes,
                 lambda u, v: (
@@ -788,37 +1081,37 @@ class Act10TorusAndRevolution3DGL(Scene):
         )
         core_ring.deactivate_depth_test()
 
-        cap = make_caption_gl(r"环面 $T^2$：当 $0 < r < a$ 时，它远离绿色临界圆（$f=0$）也不碰 $z$ 轴，由命题 2 立刻是正则曲面！")
+        cap = make_caption_gl(r"环面 $T^2$（$a=1.00, r=0.40$）：远离绿色临界圆 $\rho=1$ 且内半径 $a-r=0.60>0$，由命题 2 必正则！")
         self.play(FadeIn(header), FadeIn(hud_t), FadeIn(r_card), FadeIn(cap), ShowCreation(axes), FadeIn(torus_dyn), ShowCreation(core_ring), run_time=1.2)
         self.bring_to_front(core_ring, header, hud_t, r_card, cap)
-        self.wait(1.1)
+        self.wait(1.3)
 
         cap = _swap_caption_gl(
             self, cap,
-            r"若把管半径膨胀到 $r = a = 1.05$，内洞闭合撞上 $z$ 轴（$\sqrt{x^2+y^2}$ 不可微处），原点出现角环面奇点！",
+            r"把管半径膨胀到 $r = a = 1.00$，内洞闭合撞上 $z$ 轴（$a-r=0$），原点立刻出现角环面奇点！",
         )
         torus_dyn.add_updater(_upd_torus)
-        self.play(r_trk.animate.set_value(1.05), run_time=2.6, rate_func=smooth)
+        self.play(r_trk.animate.set_value(1.00), run_time=2.6, rate_func=smooth)
         torus_dyn.clear_updaters()
         r_num.clear_updaters()
         pinch_dot = Sphere(radius=0.115, color=C_GOLD, resolution=(18, 12), shading=(0.0, 0.0, 0.0)).move_to(axes.c2p(0.0, 0.0, 0.0))
         pinch_dot.deactivate_depth_test()
         self.play(FadeIn(pinch_dot), run_time=0.35)
-        self.wait(1.1)
+        self.wait(1.2)
 
         # --- Part B: Surface of Revolution dynamic 0 -> 2π sweep! ---
         hud_rev = _make_hud(
-            "经典例 4：旋转面",
-            r"\mathbf{x}(u,v) = \bigl(f(v)\cos u,\; f(v)\sin u,\; g(v)\bigr)",
-            r"正则经线 $f(v) > 0$ 绕 $z$ 轴旋转",
-            r"$\|\mathbf{x}_u \wedge \mathbf{x}_v\| = f(v)\sqrt{(f')^2+(g')^2} > 0$",
-            r"经线正则且不碰转轴 $\Rightarrow$ 正则！",
+            "经典例 4：旋转面（显式经线）",
+            r"f(v)=1+0.3\cos(2v),\;\;g(v)=v",
+            r"$\mathbf{x}=(f(v)\cos u,\,f(v)\sin u,\,v)$",
+            r"$\|\mathbf{x}_u \wedge \mathbf{x}_v\| = f(v)\sqrt{(f')^2+1}$",
+            r"在 $v=0$：$f=1.3,\,f'=0 \Rightarrow \|\cdot\|=1.3>0$",
             C_TEAL,
         )
         phi_trk = ValueTracker(0.06)
 
         def f_rad(v):
-            return 0.92 + 0.34 * np.cos(2.1 * v)
+            return 1.0 + 0.3 * np.cos(2.0 * v)
 
         meridian_crv = ParametricCurve(
             lambda v: axes.c2p(float(f_rad(v)), 0.0, v),

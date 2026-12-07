@@ -1,6 +1,7 @@
 r"""
-do Carmo《曲线与曲面的微分几何》 §2-4 切平面与映射的微分 — ManimGL OpenGL GPU 3D 幕（共 5 幕）
+do Carmo《曲线与曲面的微分几何》 §2-4 切平面与映射的微分 — ManimGL OpenGL GPU 3D 幕（共 6 幕）
 - Act2CurveVelocities3DGL:     过同一点 p 的 4 条不同曲面曲线及其共面 3D 速度箭头 → 展开切平面 T_p(S) + 法向量 N(q)
+- Act4bTangentPlaneWorked3DGL: 抛物面 z=x²+y² 在 p=(1,2,5) 1:1 真实 3D 实算：三路同归 2x+4y-z=5 + 曲线速度平行四边形与旋转验算
 - Act5SaddleSphereCone3DGL:    三大经典 3D 对比：球面滑动切平面 / 马鞍面 z=x²-y² 横穿交线 y=±x / 圆锥顶点非正则反例
 - Act6Pushforward3DGL:         球面→椭球面映射微分 dφ_p：两条不同曲率但同速的曲线推前后依然同速 + 切圆→切椭圆
 - Act9HeightDistNormals3DGL:   外部点 p₀ 到椭球面距离极值连线沿法线（实时 dg_p(w)=0.00）+ 阿基米德微元保面积实时演示
@@ -15,16 +16,19 @@ from pathlib import Path
 import numpy as np
 from manimlib import (
     DOWN,
+    DashedLine,
     DecimalNumber,
     FadeIn,
     FadeOut,
     Group,
+    Indicate,
     LEFT,
     Line,
     ParametricCurve,
     ParametricSurface,
     Polygon,
     RIGHT,
+    RoundedRectangle,
     Scene,
     ShowCreation,
     Sphere,
@@ -49,6 +53,7 @@ from common.style_gl import (  # noqa: E402
     C_GOLD,
     C_GREEN,
     C_MUTED,
+    C_PANEL_BG,
     C_PURPLE,
     C_RED,
     C_TEAL,
@@ -275,6 +280,504 @@ class Act2CurveVelocities3DGL(Scene):
 
 
 # ===========================================================================
+# Act 4b: 抛物面 z=x²+y² 在 p=(1,2,5) 1:1 真实 3D 手算实战（左 3D 旋转 + 右公式）
+# ===========================================================================
+class Act4bTangentPlaneWorked3DGL(Scene):
+    """数-色-形强绑定：左 1:1 真实 3D 抛物面 z=x²+y²（带平滑旋转），右三路同算切平面 2x+4y-z=5 与曲线速度对账。"""
+
+    ENGINE = "manimgl"
+
+    def construct(self):
+        # Strictly isotropic 1:1 Euclidean axes (1 math unit = 0.56 world units)
+        # so every vector length ratio, 29.8° acute angle, 77.4° plane tilt, and 90° right angle is exact!
+        u_sc = 0.56
+        axes = ThreeDAxes(
+            x_range=(-2.9, 3.0, 1.0),
+            y_range=(-2.9, 3.3, 1.0),
+            z_range=(0.0, 8.2, 1.0),
+            width=5.9 * u_sc,
+            height=6.2 * u_sc,
+            depth=8.2 * u_sc,
+        )
+        axes.set_color(AXIS_COLOR)
+
+        # Keep the paraboloid smoothly centered inside the LEFT half of the screen at EVERY azimuth!
+        # Slightly narrower FOV (26°) straightens the vertical z-axis perspective lean (~4° vs ~11°).
+        self.frame.set_field_of_view(np.deg2rad(26.0))
+        ctr = axes.c2p(0.18, 0.42, 3.60)
+        stage_x_fixed = -2.85  # Balanced left 3D viewport center (gives n=(2,4,-1) generous left margin)
+        th_trk = ValueTracker(136.0)
+        ph_trk = ValueTracker(54.0)
+        fh_trk = ValueTracker(8.05)
+
+        def _sync_frame(frame):
+            th = th_trk.get_value()
+            ph = ph_trk.get_value()
+            fh = fh_trk.get_value()
+            # Negative left_shift moves look-at target along +cam_right, placing `ctr` at `stage_x_fixed`
+            shift_world = stage_x_fixed * (fh / 8.0)
+            frame.reorient(th, ph, 0, center=_screen_shifted_center(ctr, th, left_shift=shift_world), height=fh)
+
+        _sync_frame(self.frame)
+        self.frame.add_updater(_sync_frame)
+
+        def _project_fixed(world_pt: np.ndarray) -> np.ndarray:
+            """Project a 3D world point onto fixed-frame coordinates [-7.11,7.11]×[-4,4] with perspective."""
+            rot_m = self.frame.get_orientation().as_matrix()
+            p_cam = rot_m.T @ (world_pt - self.frame.get_center())
+            focal = self.frame.get_focal_distance()
+            denom = max(0.45, focal - p_cam[2])
+            scale = (focal / denom) * (8.0 / self.frame.get_height())
+            return np.array([p_cam[0] * scale, p_cam[1] * scale, 0.0])
+
+        def _make_tracked_tag(
+            expr: str,
+            world_pt: np.ndarray,
+            color: str,
+            *,
+            font_size: int = 18,
+            offset_2d: tuple[float, float] = (0.0, 0.0),
+            anchor_pt: np.ndarray | None = None,
+            radial_push: float = 0.0,
+            with_bg: bool = True,
+        ) -> VGroup:
+            txt = tex_gl(expr, font_size=font_size, color=color)
+            if with_bg:
+                bg = RoundedRectangle(
+                    corner_radius=0.06,
+                    width=txt.get_width() + 0.12,
+                    height=txt.get_height() + 0.08,
+                    fill_color=C_PANEL_BG,
+                    fill_opacity=0.80,
+                    stroke_width=0.0,
+                )
+                txt.move_to(bg.get_center())
+                tag = VGroup(bg, txt)
+            else:
+                tag = VGroup(txt)
+            tag.fix_in_frame()
+            off = np.array([offset_2d[0], offset_2d[1], 0.0])
+            wp = np.asarray(world_pt, dtype=float)
+            ap = np.asarray(anchor_pt, dtype=float) if anchor_pt is not None else None
+
+            def _upd(m):
+                pos = _project_fixed(wp)
+                if ap is not None and radial_push != 0.0:
+                    d2 = pos - _project_fixed(ap)
+                    n2 = float(np.linalg.norm(d2[:2]))
+                    if n2 > 1e-3:
+                        pos = pos + (d2 / n2) * radial_push
+                pos = pos + off
+                # Soft clamp so rotating labels never spill off left edge or into right formula card
+                hw = 0.5 * m.get_width()
+                pos[0] = float(np.clip(pos[0], -6.95 + hw, 0.42 - hw))
+                pos[1] = float(np.clip(pos[1], -2.92, 3.02))
+                m.move_to(pos)
+
+            _upd(tag)
+            tag.add_updater(_upd)
+            return tag
+
+        # ---- Header, subtle left-stage title, scale footer, opening caption ----
+        header = make_header_gl(r"四（续）、代入实算：三路同算切平面 $2x+4y-z=5$")
+        stage_title = rich_zh_gl(
+            r"抛物面 $z=x^2+y^2$ 在 $p=(1,2,5)$ 处",
+            font_size=18,
+            color=C_BLUE_LIGHT,
+            weight="BOLD",
+        )
+        stage_title.move_to(np.array([stage_x_fixed, 3.30, 0.0]))
+        stage_title.fix_in_frame()
+
+        scale_foot = rich_zh_gl(
+            r"1:1 等比 3D（向量统一按 $1/2$ 比例绘制）｜同理 $(1,1,2)$ 得 $2x+2y-z=2$",
+            font_size=13,
+            color=C_MUTED,
+        )
+        _fit_w_gl(scale_foot, 6.95)
+        scale_foot.move_to(np.array([stage_x_fixed, -3.02, 0.0]))
+        scale_foot.fix_in_frame()
+
+        cap = make_caption_gl(
+            r"请出真实 3D 抛物面 $z=x^2+y^2$，取非对称点 $p=(1,2,5)$ （$f_x=2\neq f_y=4$），三条路亲手算出同一个切平面！"
+        )
+
+        # ---- 3D Paraboloid Bowl z = x² + y², r ∈ [0, 2.78] (z ∈ [0, 7.73]) ----
+        r_max = 2.78
+        z_max = r_max * r_max
+        parab = ParametricSurface(
+            lambda r, a: axes.c2p(r * np.cos(a), r * np.sin(a), r * r),
+            u_range=(0.0, r_max),
+            v_range=(0.0, 2.0 * np.pi),
+            resolution=(28, 56),
+            color=C_BLUE,
+            opacity=0.34,
+            shading=(0.25, 0.25, 0.42),
+        )
+
+        bowl_wire = Group()
+        # Crisp circular latitude rings (z = 1..7) make the circular bowl instantly readable
+        for zk in (1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0):
+            rk = float(np.sqrt(zk))
+            is_p_lvl = abs(zk - 5.0) < 1e-6
+            bowl_wire.add(
+                ParametricCurve(
+                    lambda a, rr=rk, zz=zk: axes.c2p(rr * np.cos(a), rr * np.sin(a), zz),
+                    t_range=(0.0, 2.0 * np.pi, 0.08),
+                    color=C_BLUE_LIGHT,
+                    stroke_width=1.45 if is_p_lvl else 0.95,
+                    stroke_opacity=0.52 if is_p_lvl else 0.28,
+                )
+            )
+        # Glowing top rim circle
+        bowl_rim = ParametricCurve(
+            lambda a: axes.c2p(r_max * np.cos(a), r_max * np.sin(a), z_max),
+            t_range=(0.0, 2.0 * np.pi, 0.06),
+            color=C_BLUE_LIGHT,
+            stroke_width=2.1,
+            stroke_opacity=0.72,
+        )
+        # 12 parabolic meridian ribs showing quadratic rise from the vertex (0,0,0)
+        for deg in range(0, 360, 30):
+            ang = np.deg2rad(deg)
+            ca, sa = float(np.cos(ang)), float(np.sin(ang))
+            bowl_wire.add(
+                ParametricCurve(
+                    lambda r, c=ca, s=sa: axes.c2p(r * c, r * s, r * r),
+                    t_range=(0.0, r_max, 0.12),
+                    color=C_BLUE_LIGHT,
+                    stroke_width=0.95,
+                    stroke_opacity=0.26,
+                )
+            )
+
+        # Subtle xy-plane coordinate guide dropping from p=(1,2,5) -> (1,2,0) -> axes
+        origin_dot = Sphere(radius=0.055, color=C_MUTED, resolution=(12, 8)).move_to(axes.c2p(0, 0, 0))
+        p_floor = axes.c2p(1.0, 2.0, 0.0)
+        p_math = np.array([1.0, 2.0, 5.0])
+        P = axes.c2p(*p_math)
+        drop_guides = Group(
+            DashedLine(P, p_floor, color=C_GOLD, stroke_width=1.4, dash_length=0.08, stroke_opacity=0.48),
+            DashedLine(p_floor, axes.c2p(1.0, 0.0, 0.0), color=C_MUTED, stroke_width=1.1, dash_length=0.07, stroke_opacity=0.40),
+            DashedLine(p_floor, axes.c2p(0.0, 2.0, 0.0), color=C_MUTED, stroke_width=1.1, dash_length=0.07, stroke_opacity=0.40),
+        )
+        floor_dot = Sphere(radius=0.048, color=C_GOLD, opacity=0.65, resolution=(12, 8)).move_to(p_floor)
+
+        # Coordinate slice curves on S passing through p=(1,2,5)
+        u_crv = ParametricCurve(
+            lambda u: axes.c2p(u, 2.0, u * u + 4.0),
+            t_range=(-1.92, 1.92, 0.06),
+            color=C_RED,
+            stroke_width=2.4,
+            stroke_opacity=0.72,
+        )
+        v_crv = ParametricCurve(
+            lambda v: axes.c2p(1.0, v, 1.0 + v * v),
+            t_range=(-2.56, 2.56, 0.06),
+            color=C_GREEN,
+            stroke_width=2.4,
+            stroke_opacity=0.72,
+        )
+
+        # Exact 3D vectors scaled uniformly by v_sc = 0.50 (preserving ALL ratios & angles!)
+        v_sc = 0.50
+        xu_m = np.array([1.0, 0.0, 2.0])
+        xv_m = np.array([0.0, 1.0, 4.0])
+        aw_m = xu_m - xv_m                   # α'(0) = (1, -1, -2)
+        nin_m = np.cross(xu_m, xv_m)         # x_u ∧ x_v = (-2, -4, 1), inward (+z)
+        nout_m = np.array([2.0, 4.0, -1.0])  # ∇F = (2, 4, -1), outward (-z)
+
+        PU = axes.c2p(*(p_math + v_sc * xu_m))
+        PV = axes.c2p(*(p_math + v_sc * xv_m))
+        PMV = axes.c2p(*(p_math - v_sc * xv_m))
+        PW = axes.c2p(*(p_math + v_sc * aw_m))
+        PN_IN = axes.c2p(*(p_math + v_sc * nin_m))    # Exactly (0, 0, 5.5) on the z-axis!
+        PN_OUT = axes.c2p(*(p_math + v_sc * nout_m))  # (2, 4, 4.5) jutting cleanly outward!
+
+        p_dot = _make_dot_gl(P, C_GOLD, 0.068)
+        z_hit_dot = _make_dot_gl(PN_IN, C_TEAL, 0.052)
+
+        # Unfolding translucent blue tangent plane T_p(S): 2x + 4y - z = 5
+        e1_m = np.array([2.0, -1.0, 0.0]) / np.sqrt(5.0)
+        e2_m = np.cross(nout_m, e1_m)
+        e2_m = e2_m / np.linalg.norm(e2_m)  # (-1, -2, -10) / sqrt(105) (steepest descent inside T_p(S))
+        tp_trk = ValueTracker(0.04)
+
+        def _build_tp() -> Polygon:
+            s = tp_trk.get_value()
+            hw, hh = 1.62 * s, 2.42 * s
+            pts = [
+                axes.c2p(*(p_math - hw * e1_m - hh * e2_m)),
+                axes.c2p(*(p_math + hw * e1_m - hh * e2_m)),
+                axes.c2p(*(p_math + hw * e1_m + hh * e2_m)),
+                axes.c2p(*(p_math - hw * e1_m + hh * e2_m)),
+            ]
+            poly = Polygon(*pts, color=C_BLUE_LIGHT, fill_color=C_BLUE, fill_opacity=0.20, stroke_width=2.1)
+            poly.deactivate_depth_test()
+            return poly
+
+        tp_dyn = always_redraw(_build_tp)
+
+        # Solid 3D OpenGL-lit vectors (all tips obey EXACT uniform v_sc = 0.50; tighter buff/tip exposes crisp shafts!)
+        arr_u = arrow_3d_gl(P, PU, color=C_RED, shaft_radius=0.038, tip_radius=0.082, tip_height=0.16, buff=0.035)
+        arr_v = arrow_3d_gl(P, PV, color=C_GREEN, shaft_radius=0.036, tip_radius=0.088, tip_height=0.21, buff=0.045)
+        arr_nin = arrow_3d_gl(
+            P, PN_IN, color=C_TEAL, shaft_radius=0.030, tip_radius=0.076, tip_height=0.19, buff=0.045, opacity=0.86,
+        )
+        arr_nout = arrow_3d_gl(P, PN_OUT, color=C_PURPLE, shaft_radius=0.040, tip_radius=0.095, tip_height=0.22, buff=0.045)
+        arr_w = arrow_3d_gl(P, PW, color=C_GOLD, shaft_radius=0.042, tip_radius=0.084, tip_height=0.16, buff=0.035)
+
+        # Real curve α(t) = (1+t, 2-t, 5 - 2t + 2t²) lying strictly ON the paraboloid (slice x+y=3)!
+        crv_alpha = ParametricCurve(
+            lambda t: axes.c2p(1.0 + t, 2.0 - t, 5.0 - 2.0 * t + 2.0 * t * t),
+            t_range=(-0.74, 1.70, 0.04),
+            color=C_GOLD,
+            stroke_width=3.8,
+        )
+
+        # Velocity decomposition parallelogram: α'(0) = 1·x_u + (-1)·x_v
+        para_w = Polygon(
+            P, PU, PW, PMV,
+            fill_color=C_GOLD, fill_opacity=0.42,
+            stroke_color=C_GOLD, stroke_width=1.1, stroke_opacity=0.60,
+        )
+        dash_mv_side = DashedLine(PU, PW, color=C_GREEN, stroke_width=3.0, dash_length=0.08)
+        dash_mv_orig = DashedLine(P, PMV, color=C_GREEN, stroke_width=2.6, dash_length=0.08)
+        dash_u_shift = DashedLine(PMV, PW, color=C_RED, stroke_width=2.5, dash_length=0.08)
+
+        # Genuine Euclidean 3D right-angle square between n=(2,4,-1) and α'(0)=(1,-1,-2) (dot=0!)
+        dn_w = (PN_OUT - P) / np.linalg.norm(PN_OUT - P) * 0.27
+        dw_w = (PW - P) / np.linalg.norm(PW - P) * 0.27
+        rt_ang = Group(
+            Line(P + dn_w, P + dn_w + dw_w, color=C_PURPLE, stroke_width=2.8),
+            Line(P + dw_w, P + dn_w + dw_w, color=C_PURPLE, stroke_width=2.8),
+        )
+
+        for m in (u_crv, v_crv, arr_u, arr_v, arr_nin, arr_nout, arr_w, crv_alpha, para_w, dash_mv_side, dash_mv_orig, dash_u_shift, rt_ang):
+            m.deactivate_depth_test()
+
+        # ---- Smoothly tracked razor-sharp fixed-frame 3D tags ----
+        lbl_ax_x = _make_tracked_tag(r"x", axes.c2p(3.26, 0.0, 0.0), "#CBD5E1", font_size=16, with_bg=True)
+        lbl_ax_x[0].set_fill(opacity=0.58)
+        lbl_ax_y = _make_tracked_tag(r"y", axes.c2p(0.0, 3.55, 0.0), "#CBD5E1", font_size=16, with_bg=False)
+        lbl_ax_z = _make_tracked_tag(r"z", axes.c2p(0.0, 0.0, 8.95), "#CBD5E1", font_size=16, with_bg=False)
+        lbl_p = _make_tracked_tag(r"p(1,2,5)", P, C_GOLD, font_size=17, offset_2d=(0.56, -0.02))
+        lbl_u = _make_tracked_tag(r"\mathbf{x}_u", PU, C_RED, font_size=18, anchor_pt=P, radial_push=0.18, offset_2d=(-0.28, 0.04))
+        lbl_v = _make_tracked_tag(r"\mathbf{x}_v", PV, C_GREEN, font_size=18, anchor_pt=P, radial_push=0.22, offset_2d=(0.12, 0.14))
+        lbl_nin = _make_tracked_tag(r"\mathbf{x}_u\!\wedge\!\mathbf{x}_v", PN_IN, C_TEAL, font_size=16, anchor_pt=P, radial_push=0.28, offset_2d=(0.30, 0.16))
+        lbl_tp = _make_tracked_tag(
+            r"T_p(S)", axes.c2p(*(p_math - 1.28 * e1_m + 2.12 * e2_m)), C_BLUE_LIGHT, font_size=16, offset_2d=(0.24, -0.08),
+        )
+        lbl_nout = _make_tracked_tag(r"\mathbf{n}=(2,4,-1)", PN_OUT, C_PURPLE, font_size=17, anchor_pt=P, radial_push=0.22, offset_2d=(-0.08, -0.16))
+        lbl_alpha = _make_tracked_tag(
+            r"\alpha(t)", axes.c2p(2.54, 0.46, 6.66), C_GOLD, font_size=17, anchor_pt=P, radial_push=0.16, offset_2d=(0.0, 0.24),
+        )
+        lbl_mv = _make_tracked_tag(r"-\mathbf{x}_v", 0.5 * (PU + PW), C_GREEN, font_size=16, offset_2d=(-0.38, -0.04))
+        lbl_w = _make_tracked_tag(r"\alpha'(0)", PW, C_GOLD, font_size=17, anchor_pt=P, radial_push=0.16, offset_2d=(0.20, -0.06))
+        lbl_rt = _make_tracked_tag(r"90^\circ", P + dn_w + dw_w, C_PURPLE, font_size=14, anchor_pt=P, radial_push=0.20)
+
+        # ---- Right side: Fixed-in-frame progressive color-locked calculation panel ----
+        rt = rich_zh_gl(r"抛物面 $z=x^2+y^2$，点 $p=(1,2,5)$", font_size=17, color=C_GOLD, weight="BOLD")
+
+        m1_eq = VGroup(
+            tex_gl(r"\mathbf{x}_u=(1,0,2),", font_size=18, color=C_RED),
+            tex_gl(r"\mathbf{x}_v=(0,1,4)", font_size=18, color=C_GREEN),
+            tex_gl(r"\Rightarrow", font_size=18, color=WHITE),
+            tex_gl(r"\mathbf{x}_u\wedge\mathbf{x}_v=(-2,-4,1)", font_size=18, color=C_TEAL),
+        ).arrange(RIGHT, buff=0.13)
+        m1 = VGroup(
+            rich_zh_gl(r"① 参数式（$\mathbf{x}(u,v)=(u,v,u^2+v^2)$）：", font_size=14, color=C_RED, weight="BOLD"),
+            m1_eq,
+            tex_gl(r"-2(x-1)-4(y-2)+(z-5)=0 \;\Rightarrow\; 2x+4y-z=5", font_size=18, color=C_GOLD),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.06)
+
+        m2 = VGroup(
+            rich_zh_gl(r"② 图形式（$z-z_0 = f_x(x-x_0)+f_y(y-y_0)$）：", font_size=14, color=C_GREEN, weight="BOLD"),
+            tex_gl(r"f_x(1,2)=2,\;\;f_y(1,2)=4\;\Rightarrow\; z-5=2(x-1)+4(y-2)", font_size=18, color=WHITE),
+            tex_gl(r"\Rightarrow\;\; 2x+4y-z=5", font_size=18, color=C_GOLD),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.06)
+
+        m3_eq = VGroup(
+            tex_gl(r"\nabla F(1,2,5)=(2x,2y,-1)\big|_p=(2,4,-1)", font_size=18, color=C_PURPLE),
+            tex_gl(r"=-(\mathbf{x}_u\wedge\mathbf{x}_v)", font_size=17, color=C_TEAL),
+        ).arrange(RIGHT, buff=0.08)
+        m3 = VGroup(
+            rich_zh_gl(r"③ 隐函数式（$F=x^2+y^2-z=0$，朝碗外）：", font_size=14, color=C_PURPLE, weight="BOLD"),
+            m3_eq,
+            tex_gl(r"2(x-1)+4(y-2)-(z-5)=0 \;\Rightarrow\; 2x+4y-z=5", font_size=18, color=C_GOLD),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.06)
+
+        div = Line(LEFT * 2.85, RIGHT * 2.85, color=AXIS_COLOR, stroke_width=1.0)
+
+        m4 = VGroup(
+            rich_zh_gl(r"④ 塞一条真实曲线 $\alpha(t)$ 对账（截平面 $x+y=3$）：", font_size=14, color=C_GOLD, weight="BOLD"),
+            tex_gl(r"\alpha(t)=\bigl(1+t,\,2-t,\,(1+t)^2+(2-t)^2\bigr)=(1+t,\,2-t,\,5-2t+2t^2)", font_size=16, color=WHITE),
+            tex_gl(r"\alpha'(0)=(1,-1,-2)=1\cdot\mathbf{x}_u+(-1)\cdot\mathbf{x}_v\;\checkmark", font_size=18, color=C_GOLD),
+            tex_gl(r"\mathbf{n}\cdot\alpha'(0)=2(1)+4(-1)+(-1)(-2)=2-4+2=0\;\checkmark", font_size=17, color=C_PURPLE),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.06)
+
+        r_in = VGroup(rt, m1, m2, m3, div, m4).arrange(DOWN, aligned_edge=LEFT, buff=0.16)
+        _fit_w_gl(r_in, 5.75)
+        if r_in.get_height() > 5.05:
+            r_in.set_height(5.05)
+        r_card = make_card_gl(r_in, border_color=C_GOLD, pad_x=0.26, pad_y=0.22, fill_opacity=0.88)
+        r_card.to_edge(RIGHT, buff=0.28).shift(UP * 0.04)
+        r_card.fix_in_frame()
+
+        # Track revealed card elements explicitly so bring_to_front NEVER reveals future lines prematurely!
+        shown_card: list = [r_card[0], rt]
+
+        def _layer_front(*extra):
+            self.bring_to_front(*extra, *shown_card, header, stage_title, scale_foot, cap)
+
+        # ---- Phase 1: Reveal unmistakable 3D paraboloid bowl & gentle opening orbit ----
+        self.play(
+            FadeIn(header), FadeIn(stage_title), FadeIn(scale_foot), FadeIn(cap),
+            ShowCreation(axes), FadeIn(parab), FadeIn(bowl_wire), ShowCreation(bowl_rim),
+            FadeIn(origin_dot), FadeIn(drop_guides), FadeIn(floor_dot),
+            FadeIn(p_dot), FadeIn(lbl_ax_x), FadeIn(lbl_ax_y), FadeIn(lbl_ax_z), FadeIn(lbl_p),
+            FadeIn(r_card[0]), FadeIn(rt),
+            run_time=1.25,
+        )
+        _layer_front(p_dot, lbl_p)
+        # Gentle rotation into crisp front-quarter angle where x_u & x_v spread wide (~36.5°)
+        self.play(
+            th_trk.animate.set_value(154.0),
+            ph_trk.animate.set_value(58.0),
+            run_time=1.55,
+            rate_func=smooth,
+        )
+
+        # ---- Phase 2: Method ① Parametric — u/v curves, x_u, x_v, inward x_u∧x_v, unfold T_p(S) ----
+        self.play(ShowCreation(u_crv), ShowCreation(v_crv), run_time=0.75)
+        self.play(
+            FadeIn(arr_u), FadeIn(lbl_u),
+            FadeIn(arr_v), FadeIn(lbl_v),
+            FadeIn(m1[0]), FadeIn(m1[1]),
+            run_time=0.95,
+        )
+        shown_card.extend([m1[0], m1[1]])
+        self.add(tp_dyn)
+        self.play(
+            tp_trk.animate.set_value(1.0),
+            FadeIn(arr_nin), FadeIn(z_hit_dot), FadeIn(lbl_nin),
+            FadeIn(m1[2]),
+            run_time=1.15,
+            rate_func=smooth,
+        )
+        shown_card.append(m1[2])
+        tp_static = _build_tp()
+        self.remove(tp_dyn)
+        self.add(tp_static)
+        self.play(FadeIn(lbl_tp), run_time=0.30)
+        _layer_front(tp_static, arr_nin, arr_u, arr_v, z_hit_dot, p_dot, lbl_tp, lbl_nin, lbl_u, lbl_v, lbl_p)
+        self.wait(1.0)
+
+        # ---- Phase 3: Method ② Graph form + Method ③ Implicit outward normal n = ∇F ----
+        cap = _swap_caption_gl(
+            self, cap,
+            r"参数式法向 $\mathbf{x}_u\wedge\mathbf{x}_v=(-2,-4,1)$ 朝碗内指向 $z$ 轴；隐函数 $\mathbf{n}=\nabla F=(2,4,-1)$ 恰好反向朝碗外！",
+        )
+        self.play(
+            th_trk.animate.set_value(192.0),
+            ph_trk.animate.set_value(63.0),
+            FadeIn(m2),
+            run_time=1.25,
+            rate_func=smooth,
+        )
+        shown_card.append(m2)
+        self.wait(0.6)
+        self.play(
+            FadeIn(arr_nout), FadeIn(lbl_nout),
+            FadeIn(m3),
+            run_time=0.95,
+        )
+        shown_card.append(m3)
+        _layer_front(tp_static, arr_nin, arr_u, arr_v, arr_nout, z_hit_dot, p_dot, lbl_tp, lbl_nin, lbl_u, lbl_v, lbl_nout, lbl_p)
+        self.play(
+            Indicate(m1[2], color=C_GOLD),
+            Indicate(m2[2], color=C_GOLD),
+            Indicate(m3[2], color=C_GOLD),
+            run_time=0.75,
+        )
+        # Rotate toward grazing side view to showcase steep 77.4° tangent plane hugging the curved bowl!
+        self.play(
+            th_trk.animate.set_value(228.0),
+            ph_trk.animate.set_value(66.0),
+            run_time=1.70,
+            rate_func=smooth,
+        )
+        self.wait(0.85)
+
+        # ---- Phase 4: Method ④ Real curve α(t) on the paraboloid & velocity parallelogram ----
+        # Stay on θ ∈ [194°, 258°] so angle(n, α'(0)) stays strictly in [43°, 138°] (zero eclipse!).
+        cap = _swap_caption_gl(
+            self, cap,
+            r"塞进曲面曲线 $\alpha(t)$：它紧贴抛物面向碗内弯，速度 $\alpha'(0)=\mathbf{x}_u-\mathbf{x}_v=(1,-1,-2)$ 留在切平面内且 $\mathbf{n}\cdot\alpha'(0)=0$！",
+        )
+        self.play(
+            th_trk.animate.set_value(194.0),
+            ph_trk.animate.set_value(64.0),
+            run_time=1.20,
+            rate_func=smooth,
+        )
+        self.play(
+            FadeIn(div),
+            ShowCreation(crv_alpha), FadeIn(lbl_alpha),
+            FadeIn(m4[0]), FadeIn(m4[1]),
+            run_time=1.05,
+        )
+        shown_card.extend([div, m4[0], m4[1]])
+        self.play(
+            FadeIn(para_w), ShowCreation(dash_mv_side), ShowCreation(dash_mv_orig), ShowCreation(dash_u_shift),
+            FadeIn(lbl_mv), FadeIn(arr_w), FadeIn(lbl_w),
+            FadeIn(m4[2]),
+            run_time=1.0,
+        )
+        shown_card.append(m4[2])
+        self.play(
+            ShowCreation(rt_ang), FadeIn(lbl_rt),
+            FadeIn(m4[3]),
+            run_time=0.85,
+        )
+        shown_card.append(m4[3])
+        _layer_front(
+            tp_static, para_w, dash_mv_side, dash_mv_orig, dash_u_shift, crv_alpha,
+            arr_nin, arr_u, arr_v, arr_nout, arr_w, rt_ang, z_hit_dot, p_dot,
+            lbl_tp, lbl_nin, lbl_u, lbl_v, lbl_mv, lbl_w, lbl_alpha, lbl_nout, lbl_rt, lbl_p,
+        )
+        self.play(Indicate(m4[3], color=C_PURPLE), run_time=0.65)
+        # Steady pause so viewers can pause and verify every single number!
+        self.wait(2.2)
+
+        # ---- Phase 5: Smooth moderate 3D showcase orbit (grazing profile -> open elevated rim -> front-left hero) ----
+        self.play(
+            th_trk.animate.set_value(236.0),
+            ph_trk.animate.set_value(68.0),
+            run_time=2.3,
+            rate_func=smooth,
+        )
+        self.wait(0.90)
+        self.play(
+            th_trk.animate.set_value(258.0),
+            ph_trk.animate.set_value(54.0),
+            run_time=2.4,
+            rate_func=smooth,
+        )
+        self.wait(0.75)
+        self.play(
+            th_trk.animate.set_value(198.0),
+            ph_trk.animate.set_value(64.0),
+            run_time=2.2,
+            rate_func=smooth,
+        )
+        self.wait(1.1)
+
+        self.frame.clear_updaters()
+        _fade_out_all(self, run_time=0.55)
+
+
+# ===========================================================================
 # Act 5: 三大经典 3D 对比 — 球面 / 马鞍面横穿 / 圆锥顶点反例
 # ===========================================================================
 class Act5SaddleSphereCone3DGL(Scene):
@@ -361,26 +864,26 @@ class Act5SaddleSphereCone3DGL(Scene):
         sph_dot.clear_updaters()
         self.play(*[FadeOut(m) for m in (hud1, sph, s_wire, sph_tp, sph_dot)], run_time=0.45)
 
-        # ---- CASE 2: Saddle z = x^2 - y^2 (tangent plane CROSSES the surface!) ----
+        # ---- CASE 2: Saddle z = 0.5(x^2 - y^2) (exact match to rendered mesh!) ----
         hud2 = _make_hud(
-            r"正例 2：马鞍面 $z = x^2 - y^2$",
+            r"正例 2：马鞍面 $z = \tfrac{1}{2}(x^2 - y^2)$",
             r"T_{(0,0,0)}(S) : \; z = 0",
             r"$f_x(0,0)=f_y(0,0)=0 \Rightarrow N=(0,0,1)$",
             r"切平面直接横穿曲面，交出两直线！",
-            r"交线：$x^2 - y^2 = 0 \implies y = \pm x$",
+            r"交线：$\tfrac{1}{2}(x^2 - y^2) = 0 \implies y = \pm x$",
             C_GOLD,
             line1_color=C_BLUE_LIGHT,
             line2_color=C_GOLD,
         )
         sad = ParametricSurface(
-            lambda x, y: axes.c2p(x, y, 0.52 * (x * x - y * y)),
+            lambda x, y: axes.c2p(x, y, 0.50 * (x * x - y * y)),
             u_range=(-1.28, 1.28), v_range=(-1.28, 1.28),
             resolution=(32, 32), color=C_TEAL, opacity=0.46,
         )
         sad_w = Group()
         for k in np.linspace(-1.25, 1.25, 7):
-            sad_w.add(ParametricCurve(lambda x, y0=k: axes.c2p(x, y0, 0.52 * (x * x - y0 * y0)), t_range=(-1.28, 1.28, 0.12), color=C_BLUE_LIGHT, stroke_width=1.0, stroke_opacity=0.38))
-            sad_w.add(ParametricCurve(lambda y, x0=k: axes.c2p(x0, y, 0.52 * (x0 * x0 - y * y)), t_range=(-1.28, 1.28, 0.12), color=C_BLUE_LIGHT, stroke_width=1.0, stroke_opacity=0.38))
+            sad_w.add(ParametricCurve(lambda x, y0=k: axes.c2p(x, y0, 0.50 * (x * x - y0 * y0)), t_range=(-1.28, 1.28, 0.12), color=C_BLUE_LIGHT, stroke_width=1.0, stroke_opacity=0.38))
+            sad_w.add(ParametricCurve(lambda y, x0=k: axes.c2p(x0, y, 0.50 * (x0 * x0 - y * y)), t_range=(-1.28, 1.28, 0.12), color=C_BLUE_LIGHT, stroke_width=1.0, stroke_opacity=0.38))
 
         z0_plane = Polygon(
             axes.c2p(-1.38, -1.38, 0),
@@ -400,7 +903,7 @@ class Act5SaddleSphereCone3DGL(Scene):
 
         cap = _swap_caption_gl(
             self, cap,
-            r"2. 打破误区！马鞍面 $z=x^2-y^2$ 在原点的切平面 $z=0$ 直接横穿曲面，交出两条亮金色直线 $y=\pm x$！",
+            r"2. 打破误区！马鞍面 $z=\tfrac{1}{2}(x^2-y^2)$ 在原点的切平面 $z=0$ 直接横穿曲面，交出两条亮金色直线 $y=\pm x$！",
         )
         self.play(
             FadeIn(hud2), FadeIn(sad), FadeIn(sad_w), FadeIn(z0_plane),
@@ -419,10 +922,10 @@ class Act5SaddleSphereCone3DGL(Scene):
         # ---- CASE 3: Non-regular counterexample Cone z = sqrt(x^2 + y^2) at apex ----
         hud3 = _make_hud(
             r"反例：圆锥 $z = \sqrt{x^2+y^2}$ 顶点",
-            r"$p = (0,0,0)$（非正则点！）",
-            r"红箭：6 条母线的切方向（围成 3D 锥面）",
-            r"青箭：$w_1+w_2$ 指向锥内空腔（不相切！）",
-            r"不存在二维切平面！",
+            r"p = (0,0,0)",
+            r"红箭：对向母线 $w_1=(1,0,1),\,w_2=(-1,0,1)$",
+            r"青箭：$w_1+w_2=(0,0,2)$ 指向锥内空腔！",
+            r"不封闭 $\Rightarrow$ 不存在二维切平面！",
             C_RED,
             line1_color=C_RED,
             line2_color=C_BLUE_LIGHT,
@@ -480,24 +983,24 @@ class Act6Pushforward3DGL(Scene):
 
         header = make_header_gl(r"六、3D 实景：映射的微分 $d\varphi_p$（曲线推前）")
         hud = _make_hud(
-            r"$\varphi: S^2 \to E,\;\; (x,y,z)\mapsto(ax,by,cz)$",
-            r"d\varphi_p(w) := (\varphi\circ\alpha)'(0)",
-            r"金/紫两条曲线：弯曲不同，在 $p$ 同速 $w$",
-            r"推前之后在 $\varphi(p)$ 仍共切于红箭 $d\varphi_p(w)$！",
-            r"白色切圆 $\xrightarrow{d\varphi_p}$ 金色切椭圆（线性！）",
+            r"$\varphi: S^2 \to E,\;\;(1.5x,\;1.0y,\;0.5z)$",
+            r"d\varphi_p(w) = (1.5w_1,\; w_2,\; 0.5w_3)",
+            r"例：$p=(\tfrac{3}{5},0,\tfrac{4}{5})\mapsto(0.9,0,0.4)$",
+            r"$(0,1,0)\mapsto(0,1,0),\;(-0.8,0,0.6)\mapsto(-1.2,0,0.3)$",
+            r"白色切圆 $\xrightarrow{d\varphi_p}$ 金色切椭圆（长 $1\to 1.24$）",
             C_PURPLE,
             line1_color=C_GOLD,
             line2_color=C_PURPLE,
         )
         # Slightly shrink HUD to top-left so both 3D surfaces have wide horizontal room
-        hud.scale(0.91)
-        hud.to_corner(UL, buff=0.24)
+        hud.scale(0.88)
+        hud.to_corner(UL, buff=0.22)
         hud.fix_in_frame()
 
         c_left = np.array([-2.15, 0.0, -0.25])
         c_right = np.array([+2.20, 0.0, -0.25])
-        R = 1.18
-        ax_s, ay_s, az_s = 1.38, 0.96, 0.72
+        R = 1.15
+        ax_s, ay_s, az_s = 1.50, 1.00, 0.50
 
         def sph_xyz(th: float, ph: float) -> np.ndarray:
             return np.array([R * np.sin(th) * np.cos(ph), R * np.sin(th) * np.sin(ph), R * np.cos(th)])
@@ -644,18 +1147,18 @@ class Act9HeightDistNormals3DGL(Scene):
 
         header = make_header_gl(r"九、3D 洞察：距离极值法线与阿基米德保面积")
         hud_a = _make_hud(
-            r"例 3：平方距离 $g(p) = |p - p_0|^2$",
+            r"例 3：$g(p) = |p - p_0|^2$（$p_0=(2.2,0,0)$）",
             r"dg_p(w) = 2\langle p - p_0,\; w \rangle",
-            r"金线 $p-p_0$，红箭法向 $N(p)$，绿箭切向 $w$",
-            r"当 $p$ 抵达最近点：$p-p_0 \parallel N(p)$！",
-            r"极值点 $\iff dg_p(w) = 0$（正交！）",
+            r"椭球半轴 $a=1.2,\; b=0.9,\; c=0.8$",
+            r"最近点 $(1.2,0,0)$：距离 $=2.2-1.2=1.0$",
+            r"极值 $g_{\min}=1.00^2=1.00,\; dg_p=0$！",
             C_GREEN,
             line1_color=C_GOLD,
             line2_color=C_RED,
         )
 
-        a, b, c = 1.25, 0.88, 0.78
-        p0 = np.array([2.28, 0.0, 0.0])
+        a, b, c = 1.20, 0.90, 0.80
+        p0 = np.array([2.20, 0.0, 0.0])
 
         ell = ParametricSurface(
             lambda th, ph: np.array([a * np.sin(th) * np.cos(ph), b * np.sin(th) * np.sin(ph), c * np.cos(th)]),
@@ -706,20 +1209,28 @@ class Act9HeightDistNormals3DGL(Scene):
         rig_init = _build_dist_rig()
         rig = always_redraw(_build_dist_rig)
 
-        # Live readout card
-        gt = tex_gl(r"g(p) = |p-p_0|^2 =", font_size=18, color=C_GOLD)
-        gn = DecimalNumber(get_state()[3], num_decimal_places=2, font_size=18, color=C_GOLD)
-        dt = tex_gl(r"dg_p(w) =", font_size=18, color=C_GREEN)
-        dn = DecimalNumber(get_state()[4], num_decimal_places=2, include_sign=True, font_size=18, color=C_GREEN)
+        # Live readout card (with input p=(x,0,z) shown alongside g and dg!)
+        pxt = tex_gl(r"p=(", font_size=15, color=WHITE)
+        pxn = DecimalNumber(get_state()[0][0], num_decimal_places=2, font_size=15, color=WHITE)
+        pxm = tex_gl(r",\,0,\,", font_size=15, color=WHITE)
+        pzn = DecimalNumber(get_state()[0][2], num_decimal_places=2, include_sign=True, font_size=15, color=WHITE)
+        pxr = tex_gl(r")", font_size=15, color=WHITE)
+        gt = tex_gl(r"g(p) = |p-p_0|^2 =", font_size=16, color=C_GOLD)
+        gn = DecimalNumber(get_state()[3], num_decimal_places=2, font_size=16, color=C_GOLD)
+        dt = tex_gl(r"dg_p(w) =", font_size=16, color=C_GREEN)
+        dn = DecimalNumber(get_state()[4], num_decimal_places=2, include_sign=True, font_size=16, color=C_GREEN)
         rc_in = VGroup(
+            VGroup(pxt, pxn, pxm, pzn, pxr).arrange(RIGHT, buff=0.06),
             VGroup(gt, gn).arrange(RIGHT, buff=0.08),
             VGroup(dt, dn).arrange(RIGHT, buff=0.08),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.10)
-        rc = make_card_gl(rc_in, border_color=C_GOLD, pad_x=0.22, pad_y=0.12)
-        rc.next_to(hud_a, DOWN, buff=0.20, aligned_edge=LEFT)
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.08)
+        pzn.next_to(pxm, RIGHT, buff=0.08)
+        pxr.next_to(pzn, RIGHT, buff=0.04)
+        rc = make_card_gl(rc_in, border_color=C_GOLD, pad_x=0.20, pad_y=0.11)
+        rc.next_to(hud_a, DOWN, buff=0.16, aligned_edge=LEFT)
         rc.fix_in_frame()
 
-        cap = make_caption_gl(r"一般位置上，金线 $p-p_0$ 斜交于切平面，$dg_p(w)\neq 0$；看它滑向最近点 $p=(a,0,0)$！")
+        cap = make_caption_gl(r"椭球 $a=1.2$、外点 $p_0=(2.2,0,0)$：看白点 $p$ 滑向最近点 $(1.2,0,0)$，检验 $g_{\min}=1.00$！")
         self.play(
             FadeIn(header), FadeIn(hud_a), FadeIn(rc), FadeIn(cap),
             FadeIn(ell), FadeIn(e_wire), ShowCreation(meridian),
@@ -729,21 +1240,24 @@ class Act9HeightDistNormals3DGL(Scene):
         self.remove(rig_init)
         self.add(rig)
         self.bring_to_front(rig, p0_dot, p_dot)
+        pxn.add_updater(lambda d: (d.set_value(get_state()[0][0]), d.set_color(WHITE), d.next_to(pxt, RIGHT, buff=0.05), d.fix_in_frame()))
+        pzn.add_updater(lambda d: (d.set_value(get_state()[0][2]), d.set_color(WHITE), d.next_to(pxm, RIGHT, buff=0.08), d.fix_in_frame()))
+        pxr.add_updater(lambda d: (d.next_to(pzn, RIGHT, buff=0.04), d.fix_in_frame()))
         gn.add_updater(lambda d: (d.set_value(get_state()[3]), d.set_color(C_GOLD), d.fix_in_frame()))
         dn.add_updater(lambda d: (d.set_value(get_state()[4]), d.set_color(C_GREEN), d.fix_in_frame()))
-        self.play(s_trk.animate.set_value(0.0), run_time=2.0, rate_func=smooth)
+        self.play(s_trk.animate.set_value(0.0), run_time=2.2, rate_func=smooth)
         cap = _swap_caption_gl(
             self, cap,
-            r"抵达最近点！$dg_p(w) = 0.00$，金线 $p-p_0$ 与红色法向量 $N(p)$ 完美重合（垂直于切平面）！",
+            r"抵达最近点 $(1.20,0,0)$：$g(p)=(2.2-1.2)^2=1.00$，$dg_p(w)=0.00$，金线与红法向完全重合！",
         )
-        self.wait(1.0)
+        self.wait(1.6)
         cap = _swap_caption_gl(
             self, cap,
-            r"越过最近点后，$dg_p(w)$ 由正转负，金线 $p-p_0$ 与红色法向量再次分离！",
+            r"越过最近点后，$dg_p(w)$ 变号，金线 $p-p_0$ 与红色法向量再次分离！",
         )
         self.play(s_trk.animate.set_value(-0.95), run_time=1.35, rate_func=smooth)
 
-        for _m in (rig, p_dot, gn, dn):
+        for _m in (rig, p_dot, pxn, pzn, pxr, gn, dn):
             _m.clear_updaters()
         self.play(*[FadeOut(m) for m in (hud_a, rc, ell, e_wire, meridian, rig, p0_dot, p_dot)], run_time=0.45)
 
@@ -808,24 +1322,30 @@ class Act9HeightDistNormals3DGL(Scene):
         arch_init = _build_arch_patches()
         arch_dyn = always_redraw(_build_arch_patches)
 
-        # Live scale readout card (clean Chinese labels)
+        # Live scale readout card (with current latitude φ shown explicitly + pause at φ=60°!)
+        lt0 = rich_zh_gl(r"纬度 $\phi =$", font_size=14, color=C_PURPLE)
+        ln0 = DecimalNumber(np.rad2deg(0.08), num_decimal_places=1, font_size=16, color=C_PURPLE)
+        ld0 = tex_gl(r"^\circ", font_size=15, color=C_PURPLE)
         lt1 = rich_zh_gl(r"纬线 $1/\cos\phi =$", font_size=14, color=C_GOLD)
-        ln1 = DecimalNumber(1.0, num_decimal_places=2, font_size=17, color=C_GOLD)
+        ln1 = DecimalNumber(1.0, num_decimal_places=2, font_size=16, color=C_GOLD)
         lt2 = rich_zh_gl(r"经线 $\cos\phi =$", font_size=14, color=C_GREEN)
-        ln2 = DecimalNumber(1.0, num_decimal_places=2, font_size=17, color=C_GREEN)
+        ln2 = DecimalNumber(1.0, num_decimal_places=2, font_size=16, color=C_GREEN)
         lt3 = rich_zh_gl(r"面积比 $=$", font_size=14, color=WHITE)
-        ln3 = DecimalNumber(1.0, num_decimal_places=2, font_size=18, color=C_BLUE_LIGHT)
+        ln3 = DecimalNumber(1.0, num_decimal_places=2, font_size=17, color=C_BLUE_LIGHT)
+        phi_row = VGroup(lt0, ln0, ld0).arrange(RIGHT, buff=0.06)
+        ld0.next_to(ln0, RIGHT, buff=0.025, aligned_edge=UP).shift(UP * 0.02)
         ar_in = VGroup(
+            phi_row,
             VGroup(lt1, ln1).arrange(RIGHT, buff=0.08),
             VGroup(lt2, ln2).arrange(RIGHT, buff=0.08),
             VGroup(lt3, ln3).arrange(RIGHT, buff=0.08),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.09)
-        ar_card = make_card_gl(ar_in, border_color=C_PURPLE, pad_x=0.22, pad_y=0.12)
-        ar_card.next_to(hud_b, DOWN, buff=0.20, aligned_edge=LEFT)
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.07)
+        ar_card = make_card_gl(ar_in, border_color=C_PURPLE, pad_x=0.20, pad_y=0.10)
+        ar_card.next_to(hud_b, DOWN, buff=0.16, aligned_edge=LEFT)
         ar_card.fix_in_frame()
 
         new_cap_b = make_caption_gl(
-            r"再看阿基米德投影：金色球面微元升向高纬度时，绿色圆柱像变宽 $1/\cos\phi$、变扁 $\cos\phi$，面积比恒为 $1.00$！"
+            r"3D 验证刚才的阿基米德手算：升到北纬 $\phi=60.0^\circ$ 时，停下来核对 $2.00 \times 0.50 = 1.00$！"
         )
         self.play(
             FadeOut(cap), FadeIn(new_cap_b),
@@ -837,11 +1357,17 @@ class Act9HeightDistNormals3DGL(Scene):
         cap = new_cap_b
         self.remove(arch_init)
         self.add(arch_dyn)
+        ln0.add_updater(lambda d: (d.set_value(float(np.rad2deg(phi_trk.get_value()))), d.set_color(C_PURPLE), d.next_to(lt0, RIGHT, buff=0.07), d.fix_in_frame()))
+        ld0.add_updater(lambda m: (m.next_to(ln0, RIGHT, buff=0.025, aligned_edge=UP).shift(UP * 0.02), m.fix_in_frame()))
         ln1.add_updater(lambda d: (d.set_value(1.0 / np.cos(phi_trk.get_value())), d.set_color(C_GOLD), d.fix_in_frame()))
         ln2.add_updater(lambda d: (d.set_value(np.cos(phi_trk.get_value())), d.set_color(C_GREEN), d.fix_in_frame()))
         ln3.add_updater(lambda d: (d.set_value(1.0), d.set_color(C_BLUE_LIGHT), d.fix_in_frame()))
-        self.play(phi_trk.animate.set_value(1.12), run_time=2.9, rate_func=smooth)
-        self.wait(0.85)
+        self.play(phi_trk.animate.set_value(np.deg2rad(60.0)), run_time=2.6, rate_func=smooth)
+        self.wait(1.8)
+        self.play(phi_trk.animate.set_value(1.16), run_time=0.9, rate_func=smooth)
+        self.wait(0.8)
+        for _m in (arch_dyn, ln0, ld0, ln1, ln2, ln3):
+            _m.clear_updaters()
         _fade_out_all(self, run_time=0.55)
 
 

@@ -301,7 +301,7 @@ class Act8ClassicDiffExamples(Scene):
 
         e3 = _grid_card(
             r"例 3：平方距离函数 $g(p) = |p - p_0|^2$（固定 $p_0\in\mathbb{R}^3$）",
-            r"对 $\langle \alpha(t)-p_0,\;\alpha(t)-p_0\rangle$ 求导：",
+            r"乘积法则：$\langle\alpha',\,\alpha-p_0\rangle + \langle\alpha-p_0,\,\alpha'\rangle\big|_{t=0}$：",
             r"dg_p(w) = 2\langle p - p_0,\; w \rangle",
             r"极值点 $dg_p = 0 \iff (p-p_0) \perp T_p S$：最近/最远连线必沿法线！",
             C_GREEN,
@@ -440,10 +440,10 @@ class Act10InverseFuncThm(Scene):
 
         ce_in = VGroup(
             rich_zh(r"两大必看反例（下一幕 3D 实景）", font_size=15, color=C_RED, weight="BOLD"),
-            rich_zh(r"1. 局部 $\not\Rightarrow$ 全局：卷纸映射 $\varphi(u,v)=(\cos u,\sin u,v): \mathbb{R}^2\to C$", font_size=13, color=WHITE),
-            rich_zh(r"   处处 $d\varphi$ 正交同构（局部微分同胚），却无穷对一（非单射）！", font_size=13, color=C_MUTED),
+            rich_zh(r"1. 局部 $\not\Rightarrow$ 全局：卷纸 $\varphi(u,v)=(\cos u,\sin u,v): \mathbb{R}^2\to C$", font_size=13, color=WHITE),
+            rich_zh(r"   $\det(d\varphi)=1\neq 0$，但 $\varphi(0,0)=\varphi(2\pi,0)=(1,0,0)$（无穷对一）！", font_size=12, color=C_GOLD),
             rich_zh(r"2. 导数退化：球面垂直投影 $\pi(x,y,z)=(x,y)$ 在赤道 $z=0$ 处", font_size=13, color=WHITE),
-            rich_zh(r"   竖直向量 $(0,0,1)\in\ker d\pi_p$，发生折叠（$(x^3,y)$ 虽双射也在 $x=0$ 退化）！", font_size=13, color=C_RED),
+            rich_zh(r"   $d\pi_p(0,0,1)=(0,0)$（$\det=0$ 折叠；$(x^3,y)$ 亦在 $x=0$ 退化）！", font_size=12, color=C_RED),
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.07)
         c_ce = _fixed_w_card(ce_in, rw, C_RED, pad_y=0.13)
 

@@ -218,19 +218,24 @@ class Act8DiffFuncAndInvariance(Scene):
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.07)
         c1 = _fixed_w_card(c1_in, C_GOLD, pad_y=0.12)
 
-        # Card 2: Critical point invariance via chain rule
+        # Card 2: Critical point invariance via chain rule + concrete numeric double-check!
         c2_in = VGroup(
-            rich_zh(r"2. 威力：临界点与极值条件的坐标不变性", font_size=16, color=C_PURPLE, weight="BOLD"),
+            rich_zh(r"2. 威力：临界点与极值条件的坐标不变性", font_size=15, color=C_PURPLE, weight="BOLD"),
             MathTex(
-                r"\begin{pmatrix} \frac{\partial (f\circ\mathbf{y})}{\partial \xi} & \frac{\partial (f\circ\mathbf{y})}{\partial \eta} \end{pmatrix}"
+                r"\begin{pmatrix} f_\xi & f_\eta \end{pmatrix}"
                 r"="
-                r"\begin{pmatrix} \frac{\partial (f\circ\mathbf{x})}{\partial u} & \frac{\partial (f\circ\mathbf{x})}{\partial v} \end{pmatrix}"
-                r"\underbrace{\begin{pmatrix} u_\xi & u_\eta \\ v_\xi & v_\eta \end{pmatrix}}_{\det J_h \neq 0}",
+                r"\begin{pmatrix} f_u & f_v \end{pmatrix}"
+                r"\underbrace{\begin{pmatrix} u_\xi & u_\eta \\ v_\xi & v_\eta \end{pmatrix}}_{J_h,\;\det\neq 0}",
                 font_size=16, color=WHITE,
             ),
-            rich_zh(r"因 $J_h$ 可逆：$(f_u, f_v) = (0,0) \iff (f_\xi, f_\eta) = (0,0)$！", font_size=13, color=C_PURPLE),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.07)
-        c2 = _fixed_w_card(c2_in, C_PURPLE, pad_y=0.12)
+            rich_zh(r"代入抛物面 $f=z$ 于 $p=(1,1,2)$（$h=(\xi+\eta,\xi-\eta)$）：", font_size=12, color=C_GOLD),
+            MathTex(
+                r"(2u,2v)\big|_{(1,1)} J_h = (2,2)\!\begin{pmatrix}1&1\\1&-1\end{pmatrix}=(4,0) = (4\xi,4\eta)\big|_{(1,0)}\;\checkmark",
+                font_size=15, color=C_GOLD,
+            ),
+            rich_zh(r"因 $\det J_h=-2\neq 0$：$(f_u, f_v) = (0,0) \iff (f_\xi, f_\eta) = (0,0)$！", font_size=12, color=C_PURPLE),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.05)
+        c2 = _fixed_w_card(c2_in, C_PURPLE, pad_y=0.10)
 
         # Card 3: Ambient restriction principle (do Carmo Example 1)
         c3_in = VGroup(
@@ -371,7 +376,8 @@ class Act10DistAndAbsZCalc(Scene):
         d_sl_l = DashedLine(do, do + np.array([-0.82, 0.82 * (0.78 / 1.85), 0]), color=C_GOLD, stroke_width=1.8)
         d_sl_r = DashedLine(do, do + np.array([0.82, 0.82 * (0.78 / 1.85), 0]), color=C_GOLD, stroke_width=1.8)
         d_dot = glowing_dot(do, color=C_RED, radius=0.055)
-        d_tag = rich_zh(r"左右导数 $\pm 1$ 不等 $\implies$ 在 $N$ 处尖点不可微！", font_size=13, color=C_RED).move_to(rb.get_bottom() + UP * 0.24)
+        d_tag = rich_zh(r"$u=0.01\Rightarrow d\approx 0.01$（对比 $g\approx 0.0001$），左右导 $\pm 1$！", font_size=12, color=C_RED).move_to(rb.get_bottom() + UP * 0.24)
+        _fit_w(d_tag, 5.75)
 
         self.play(FadeIn(lb, l_ttl, l_eq1, g_ax, g_ay, g_ul, g_yl), run_time=0.75)
         self.play(FadeIn(l_eq2, shift=UP * 0.06), run_time=0.65)
@@ -669,14 +675,14 @@ class Act11SurfaceMapsAndDiffeo(Scene):
 
         # Right panel: Classic diffeomorphism summary + crucial counterexample
         ex_in = VGroup(
-            rich_zh(r"经典微分同胚一览（下一幕 3D 实景）", font_size=16, color=C_GREEN, weight="BOLD"),
-            rich_zh(r"1. 球面 $\leftrightarrow$ 椭球面：$(x,y,z) \mapsto (ax, by, cz)$（$a,b,c>0$）", font_size=14, color=WHITE),
-            rich_zh(r"2. 抛物面 $z=x^2+y^2 \leftrightarrow \mathbb{R}^2$：$(x,y,x^2+y^2)\mapsto(x,y)$", font_size=14, color=WHITE),
-            rich_zh(r"3. 圆柱面 $C \leftrightarrow \mathbb{R}^2\setminus\{0\}$：$(x,y,z)\mapsto e^z(x,y)$", font_size=14, color=WHITE),
-            rich_zh(r"4. $S^2\setminus\{N\} \leftrightarrow \mathbb{R}^2$：球极投影 $\pi_N$", font_size=14, color=WHITE),
-            rich_zh(r"5. $S^2\setminus\{N,S\} \leftrightarrow C_0$（开有限圆柱）：阿基米德径向投影", font_size=14, color=WHITE),
-            rich_zh(r"6. 对径映射 $A(p)=-p$：$S^2 \to S^2$（$A^{-1}=A$）", font_size=14, color=C_BLUE_LIGHT),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.11)
+            rich_zh(r"经典微分同胚与往返验算（下一幕 3D 实景）", font_size=15, color=C_GREEN, weight="BOLD"),
+            rich_zh(r"1. 球面 $\leftrightarrow$ 椭球：$(x,y,z)\mapsto(ax,by,cz)$，逆 $(x/a,y/b,z/c)$", font_size=13, color=WHITE),
+            rich_zh(r"2. 抛物面 $\leftrightarrow \mathbb{R}^2$：$(1,1,2)\leftrightarrow(1,1)$", font_size=13, color=WHITE),
+            rich_zh(r"3. 圆柱 $\leftrightarrow \mathbb{R}^2\setminus\{0\}$：$e^z(x,y)$，验 $(1,0,\ln 2)\leftrightarrow(2,0)$", font_size=13, color=C_GOLD),
+            rich_zh(r"4. $S^2\setminus\{N\} \leftrightarrow \mathbb{R}^2$：球极投影 $(\tfrac{4}{5},0,\tfrac{3}{5})\leftrightarrow(2,0)$", font_size=13, color=WHITE),
+            rich_zh(r"5. $S^2\setminus\{N,S\}\leftrightarrow C_0$：阿基米德 $(\tfrac{3}{5},0,\tfrac{4}{5})\leftrightarrow(1,0,\tfrac{4}{5})$", font_size=13, color=C_GOLD),
+            rich_zh(r"6. 对径映射 $A(p)=-p$：$S^2 \to S^2$（$A^{-1}=A$）", font_size=13, color=C_BLUE_LIGHT),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.10)
         _fit_w(ex_in, 5.75)
         ex_card = make_info_card(ex_in, border_color=C_GREEN, pad_x=0.25, pad_y=0.16).move_to(RIGHT * 3.32 + UP * 0.08)
 

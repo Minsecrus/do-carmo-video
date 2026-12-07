@@ -239,131 +239,173 @@ class Act11Prop2ExamplesAndProp3(Scene):
             r"用命题 2 秒杀椭球面与环面——同时牢记：$a$ 是正则值只是「充分非必要」条件！",
         )
 
-        def _ex_card(x_pos: float, title_s: str, eq_s: str, grad_s: str, check_s: str, verdict_s: str, col: str) -> VGroup:
+        def _ex_card(x_pos: float, title_s: str, eq_s: str, grad_s: str, check_s: str, sample_s: str, verdict_s: str, col: str) -> VGroup:
             box = RoundedRectangle(
-                corner_radius=0.16, width=4.08, height=4.42,
+                corner_radius=0.16, width=4.08, height=4.62,
                 fill_color=C_PANEL_BG, fill_opacity=0.86, stroke_color=col, stroke_width=1.6,
             ).move_to(np.array([x_pos, 0.14, 0.0]))
-            tm = zh(title_s, font_size=18, color=col, weight="BOLD").move_to(box.get_top() + DOWN * 0.38)
+            tm = rich_zh(title_s, font_size=17, color=col, weight="BOLD") if "$" in title_s else zh(title_s, font_size=17, color=col, weight="BOLD")
+            tm.move_to(box.get_top() + DOWN * 0.34)
             em = MathTex(eq_s, font_size=18, color=WHITE)
             _fit_w(em, 3.65)
-            em.move_to(box.get_top() + DOWN * 1.15)
-            gm = MathTex(grad_s, font_size=20, color=C_BLUE_LIGHT)
+            em.move_to(box.get_top() + DOWN * 1.00)
+            gm = MathTex(grad_s, font_size=19, color=C_BLUE_LIGHT)
             _fit_w(gm, 3.68)
-            gm.move_to(box.get_center() + UP * 0.14)
-            cm = rich_zh(check_s, font_size=14, color=C_MUTED, aligned_edge=ORIGIN)
-            _fit_w(cm, 3.62)
-            cm.move_to(box.get_bottom() + UP * 1.18)
-            vm = rich_zh(verdict_s, font_size=15, color=col, weight="BOLD")
-            _fit_w(vm, 3.62)
-            vm.move_to(box.get_bottom() + UP * 0.40)
-            return VGroup(box, tm, em, gm, cm, vm)
+            gm.move_to(box.get_top() + DOWN * 1.66)
+            cm = rich_zh(check_s, font_size=13, color=C_MUTED, aligned_edge=ORIGIN)
+            _fit_w(cm, 3.65)
+            cm.move_to(box.get_center() + DOWN * 0.14)
+            sm = rich_zh(sample_s, font_size=13, color=C_GOLD, aligned_edge=ORIGIN)
+            _fit_w(sm, 3.68)
+            s_bg = RoundedRectangle(
+                corner_radius=0.10, width=3.74, height=sm.height + 0.18,
+                fill_color="#182238", fill_opacity=0.90, stroke_color=col, stroke_width=0.9,
+            ).move_to(box.get_bottom() + UP * 1.12)
+            sm.move_to(s_bg.get_center())
+            vm = rich_zh(verdict_s, font_size=14, color=col, weight="BOLD")
+            _fit_w(vm, 3.65)
+            vm.move_to(box.get_bottom() + UP * 0.38)
+            return VGroup(box, tm, em, gm, cm, VGroup(s_bg, sm), vm)
 
         ex1 = _ex_card(
             -4.38, "例 1：椭球面",
             r"f = \frac{x^2}{a^2}+\frac{y^2}{b^2}+\frac{z^2}{c^2} = 1",
             r"\nabla f = \Bigl(\tfrac{2x}{a^2},\,\tfrac{2y}{b^2},\,\tfrac{2z}{c^2}\Bigr)",
             r"$\nabla f = \mathbf{0} \iff (0,0,0)$" + "\n" + r"唯一临界值 $f(0,0,0) = 0 \neq 1$",
+            r"代入 $a=2,b=3,c=1$：" + "\n" + r"点 $(2,0,0)\Rightarrow \nabla f=(1,0,0)\neq\mathbf{0}$",
             r"$1$ 为正则值 $\Rightarrow$ 正则曲面！",
             C_GREEN,
         )
         ex2 = _ex_card(
-            0.0, r"例 2：环面 $T^2$ ($0<r<a$)",
+            0.0, r"例 2：环面 $T^2$（$0<r<a$）",
             r"f = (\rho - a)^2 + z^2 = r^2",
             r"\nabla f = \Bigl(2(\rho-a)\tfrac{x}{\rho},\,2(\rho-a)\tfrac{y}{\rho},\,2z\Bigr)",
             r"$\rho = \sqrt{x^2+y^2} > 0$" + "\n" + r"$\nabla f = \mathbf{0} \iff \rho=a, z=0 \Rightarrow f=0$",
+            r"代入 $a=3, r=1$（$f=1$）：" + "\n" + r"外点 $(4,0,0)\Rightarrow \nabla f=(2,0,0)\neq\mathbf{0}$",
             r"$r^2 > 0$ 正则值 $\Rightarrow$ 正则曲面！",
             C_GOLD,
         )
-        # Keep title pure LaTeX via rich_zh on ex2!
-        ex2_t = rich_zh(r"例 2：环面 $T^2$（$0<r<a$）", font_size=18, color=C_GOLD, weight="BOLD").move_to(ex2[0].get_top() + DOWN * 0.38)
-        ex2 = VGroup(ex2[0], ex2_t, ex2[2], ex2[3], ex2[4], ex2[5])
-
         ex3 = _ex_card(
             4.38, "警告反例：充分非必要！",
             r"f(x, y, z) = z^2 = 0",
             r"\nabla f = (0,\; 0,\; 2z)",
             r"在 $z=0$ 上处处 $\nabla f = \mathbf{0}$" + "\n" + r"故 $0$ 是临界值（非正则值）",
-            r"但 $f^{-1}(0)$ 是平面（正则！）",
+            r"例：点 $(1,2,0)$ 处 $f=0$" + "\n" + r"$\nabla f=(0,0,0)$，但换 $g=z$ 即可！",
+            r"$f^{-1}(0)$ 仍是平面（正则！）",
             C_RED,
         )
 
-        self.play(FadeIn(ex1, shift=UP * 0.14), run_time=0.8)
-        self.wait(0.9)
-        self.play(FadeIn(ex2, shift=UP * 0.14), run_time=0.85)
+        # Progressive step-by-step reveal instead of popping monolithic cards!
+        for card_mob, wait_s in ((ex1, 1.3), (ex2, 1.4), (ex3, 1.6)):
+            self.play(FadeIn(card_mob[0], card_mob[1], card_mob[2]), run_time=0.65)
+            self.play(FadeIn(card_mob[3], shift=UP * 0.04), run_time=0.55)
+            self.play(FadeIn(card_mob[4], shift=UP * 0.04), run_time=0.55)
+            self.play(FadeIn(card_mob[5], shift=UP * 0.04), run_time=0.65)
+            self.play(FadeIn(card_mob[6], shift=UP * 0.04), run_time=0.45)
+            self.wait(wait_s)
         self.wait(1.0)
-        self.play(FadeIn(ex3, shift=UP * 0.14), run_time=0.85)
-        self.wait(2.0)
 
         self.play(FadeOut(ex1, ex2, ex3), run_time=0.55)
 
         # --- Part B: Proposition 3 (Every regular surface is locally a graph!) & Proposition 4 ---
         cap = _swap_caption(
             self, cap,
-            r"收尾两条超实用定理：命题 3 告诉我们「正则曲面局部皆为函数图像」，一锤定音证单叶圆锥非正则！",
+            r"收尾两条实用定理：看左下圆锥纵截面 $y=0$，水平线 $z=1$ 一次穿过 $(-1,0,1)$ 与 $(+1,0,1)$ 两点，绝不可能是单值图像！",
         )
 
-        # Left card: Prop 3 + Proof + Cone is NOT a regular surface under ANY parametrization!
-        p3_t = zh("命题 3：正则曲面局部必为函数图像", font_size=20, color=C_BLUE_LIGHT, weight="BOLD")
+        # Left card: Prop 3 + Proof + Cone cross-section mini-figure with concrete (-1,0,1) & (+1,0,1)!
+        p3_t = zh("命题 3：正则曲面局部必为函数图像", font_size=19, color=C_BLUE_LIGHT, weight="BOLD")
         p3_s = rich_zh(
-            r"若 $S$ 是正则曲面，$p \in S$，则在 $p$ 某邻域内 $S$ 必形如"
-            + "\n"
-            + r"$z=h(x,y)$、$x=h(y,z)$ 或 $y=h(x,z)$ 之一！",
-            font_size=15, color=WHITE, aligned_edge=LEFT,
+            r"若 $S$ 是正则曲面，则 $p$ 邻域内 $S$ 必形如 $z=h(x,y)$、$x=h(y,z)$ 或 $y=h(x,z)$ 之一！",
+            font_size=14, color=WHITE, aligned_edge=LEFT,
         )
         p3_pf = VGroup(
-            rich_zh(r"证明（$2$ 行反函数定理）：", font_size=15, color=C_GOLD, weight="BOLD"),
-            MathTex(r"\frac{\partial(x,y)}{\partial(u,v)}(q) \neq 0 \;\Longrightarrow\; (u,v) = \phi(x,y)", font_size=20, color=C_BLUE_LIGHT),
-            MathTex(r"\Longrightarrow\; z = z\bigl(\phi(x,y)\bigr) =: h(x,y) \in C^\infty\;\;\blacksquare", font_size=20, color=C_GREEN),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.08)
+            MathTex(r"\frac{\partial(x,y)}{\partial(u,v)}(q) \neq 0 \;\Longrightarrow\; (u,v) = \phi(x,y) \;\Longrightarrow\; z = h(x,y) \in C^\infty\;\blacksquare", font_size=17, color=C_GREEN),
+        )
         p3_div = Line(LEFT * 2.68, RIGHT * 2.68, color=AXIS_COLOR, stroke_width=1.2)
-        p3_app = VGroup(
-            rich_zh(r"杀手应用：证单叶圆锥 $z = \sqrt{x^2+y^2}$ 非正则！", font_size=16, color=C_RED, weight="BOLD"),
-            rich_zh(r"• 投影到 $xy$：$z = \sqrt{x^2+y^2}$ 在 $(0,0)$ 不可微；", font_size=15, color=C_MUTED),
-            rich_zh(r"• 投影到 $yz$/$xz$：$z>0$ 时 $x = \pm\sqrt{z^2-y^2}$ 非单值！", font_size=15, color=C_MUTED),
-            rich_zh(r"$\Rightarrow$ 任何参数化都不可能使其成为正则曲面！", font_size=15, color=C_GOLD),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.07)
+        p3_app_t = rich_zh(r"杀手应用：证圆锥 $z = \sqrt{x^2+y^2}$ 非正则", font_size=15, color=C_RED, weight="BOLD")
+        p3_app_txt = VGroup(
+            rich_zh(r"• 投 $xy$：$z=|x|$ 在 $0$ 不可微", font_size=13, color=C_MUTED),
+            rich_zh(r"  （左斜率 $-1$，右斜率 $+1$）", font_size=12, color=C_RED),
+            rich_zh(r"• 投 $yz$：$z=1,y=0\Rightarrow x=\pm 1$", font_size=13, color=C_GOLD),
+            rich_zh(r"  （双值，非函数图像！）", font_size=12, color=C_GOLD),
+            rich_zh(r"$\Rightarrow$ 任何参数化都不正则！", font_size=13, color=C_BLUE_LIGHT, weight="BOLD"),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.06)
 
-        p3_in = VGroup(p3_t, p3_s, p3_pf, p3_div, p3_app).arrange(DOWN, aligned_edge=LEFT, buff=0.17)
-        _fit_w(p3_in, 5.52)
-        p3_box = RoundedRectangle(corner_radius=0.16, width=6.05, height=4.48, fill_color=C_PANEL_BG, fill_opacity=0.86, stroke_color=C_BLUE, stroke_width=1.6).move_to(LEFT * 3.28 + UP * 0.14)
-        p3_in.align_to(p3_box.get_top() + DOWN * 0.34, UP).align_to(p3_box.get_left() + RIGHT * 0.27, LEFT)
+        # Mini 2D cross-section y=0 of cone z = |x| with z=1 piercing (-1,0,1) & (1,0,1) — labels strictly outside 45° arms!
+        cone_o = ORIGIN + DOWN * 0.52
+        sc = 0.76
+        c_ax_x = Line(cone_o + LEFT * 1.15, cone_o + RIGHT * 1.15, color=AXIS_COLOR, stroke_width=1.4)
+        c_ax_z = Line(cone_o + DOWN * 0.10, cone_o + UP * 1.22, color=AXIS_COLOR, stroke_width=1.4)
+        c_arm_l = Line(cone_o, cone_o + np.array([-1.06, 1.06, 0.0]), color=C_TEAL, stroke_width=3.0)
+        c_arm_r = Line(cone_o, cone_o + np.array([1.06, 1.06, 0.0]), color=C_TEAL, stroke_width=3.0)
+        c_z1 = DashedLine(cone_o + np.array([-1.08, sc, 0.0]), cone_o + np.array([1.08, sc, 0.0]), color=C_GOLD, stroke_width=1.9)
+        c_pt_l = Dot(cone_o + np.array([-sc, sc, 0.0]), radius=0.07, color=C_GOLD)
+        c_pt_r = Dot(cone_o + np.array([sc, sc, 0.0]), radius=0.07, color=C_GOLD)
+        c_apex = Dot(cone_o, radius=0.07, color=C_RED)
+        c_lbl_l = MathTex(r"(-1,0,1)", font_size=15, color=C_GOLD).next_to(c_pt_l, LEFT, buff=0.09).shift(DOWN * 0.14)
+        c_lbl_r = MathTex(r"(1,0,1)", font_size=15, color=C_GOLD).next_to(c_pt_r, RIGHT, buff=0.09).shift(DOWN * 0.14)
+        c_lbl_z = MathTex(r"z=1", font_size=14, color=C_GOLD).move_to(cone_o + np.array([0.0, sc + 0.18, 0.0]))
+        c_lbl_z.add_background_rectangle(color=C_PANEL_BG, opacity=0.92, buff=0.03)
+        c_lbl_sl = MathTex(r"-1", font_size=13, color=C_RED).move_to(cone_o + np.array([-0.50, 0.22, 0.0]))
+        c_lbl_sr = MathTex(r"+1", font_size=13, color=C_RED).move_to(cone_o + np.array([0.50, 0.22, 0.0]))
+        c_lbl_0 = MathTex(r"(0,0,0)", font_size=13, color=C_RED).next_to(c_apex, DOWN, buff=0.06)
+        cone_fig = VGroup(c_ax_x, c_ax_z, c_arm_l, c_arm_r, c_z1, c_pt_l, c_pt_r, c_apex, c_lbl_l, c_lbl_r, c_lbl_z, c_lbl_sl, c_lbl_sr, c_lbl_0)
+        _fit_w(cone_fig, 2.75)
+        p3_app_row = VGroup(cone_fig, p3_app_txt).arrange(RIGHT, buff=0.18, aligned_edge=ORIGIN)
+
+        p3_in = VGroup(p3_t, p3_s, p3_pf, p3_div, p3_app_t, p3_app_row).arrange(DOWN, aligned_edge=LEFT, buff=0.17)
+        _fit_w(p3_in, 5.56)
+        p3_box = RoundedRectangle(corner_radius=0.16, width=6.05, height=4.62, fill_color=C_PANEL_BG, fill_opacity=0.86, stroke_color=C_BLUE, stroke_width=1.6).move_to(LEFT * 3.28 + UP * 0.14)
+        p3_in.align_to(p3_box.get_top() + DOWN * 0.34, UP).align_to(p3_box.get_left() + RIGHT * 0.24, LEFT)
         p3_card = VGroup(p3_box, p3_in)
 
         # Right card: Prop 4 (Shortcut — skip verifying continuity of x^{-1}!)
-        p4_t = zh("命题 4：省去验同胚的实用捷径", font_size=20, color=C_PURPLE, weight="BOLD")
+        p4_t = zh("命题 4：省去验同胚的实用捷径", font_size=19, color=C_PURPLE, weight="BOLD")
         p4_s = rich_zh(
             r"设 $S$ 已经是正则曲面（例如刚用命题 2 证完！）。"
             + "\n"
             + r"若映射 $\mathbf{x}: U \subset \mathbb{R}^2 \to S$ 满足：",
-            font_size=15, color=WHITE, aligned_edge=LEFT,
+            font_size=14, color=WHITE, aligned_edge=LEFT,
         )
         p4_list = VGroup(
-            rich_zh(r"① $\mathbf{x}$ 为 $C^\infty$ 光滑映射；", font_size=16, color=C_BLUE_LIGHT),
-            rich_zh(r"② $\mathbf{x}$ 为单射（无自交）；", font_size=16, color=C_GREEN),
-            rich_zh(r"③ $d\mathbf{x}_q$ 处处单射（$\mathbf{x}_u \wedge \mathbf{x}_v \neq \mathbf{0}$）；", font_size=16, color=C_GOLD),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.13)
-        p4_res = rich_zh(r"$\Longrightarrow\quad \mathbf{x}^{-1}$ 自动连续！（无需再验同胚）", font_size=17, color=C_PURPLE, weight="BOLD")
+            rich_zh(r"① $\mathbf{x}$ 为 $C^\infty$ 光滑映射；", font_size=15, color=C_BLUE_LIGHT),
+            rich_zh(r"② $\mathbf{x}$ 为单射（无自交）；", font_size=15, color=C_GREEN),
+            rich_zh(r"③ $d\mathbf{x}_q$ 处处单射（$\mathbf{x}_u \wedge \mathbf{x}_v \neq \mathbf{0}$）；", font_size=15, color=C_GOLD),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.11)
+        p4_res = rich_zh(r"$\Longrightarrow\quad \mathbf{x}^{-1}$ 自动连续！（无需再验同胚）", font_size=16, color=C_PURPLE, weight="BOLD")
         p4_div = Line(LEFT * 2.68, RIGHT * 2.68, color=AXIS_COLOR, stroke_width=1.2)
         p4_tip = rich_zh(
-            r"实战黄金组合拳：" + "\n" + r"先用命题 2（算 $\nabla f \neq \mathbf{0}$）证 $S$ 是正则曲面，" + "\n" + r"再用命题 4 轻松验证经纬度与环面角参数化！",
-            font_size=15, color=C_TEAL, aligned_edge=LEFT,
+            r"实战例（单位球经纬度，$\theta\in(0,\pi),\,\varphi\in(0,2\pi)$）："
+            + "\n"
+            + r"• 命题 2 已证 $S^2$ 是正则曲面（$f=x^2+y^2+z^2=1$）；"
+            + "\n"
+            + r"• $\|\mathbf{x}_\theta\wedge\mathbf{x}_\varphi\|=\sin\theta$（在 $\theta=30^\circ$ 为 $0.5>0$）"
+            + "\n"
+            + r"  $\Rightarrow$ 由命题 4，免验 $\mathbf{x}^{-1}$ 连续性！",
+            font_size=13, color=C_TEAL, aligned_edge=LEFT,
         )
-        p4_in = VGroup(p4_t, p4_s, p4_list, p4_res, p4_div, p4_tip).arrange(DOWN, aligned_edge=LEFT, buff=0.19)
-        _fit_w(p4_in, 5.52)
-        p4_box = RoundedRectangle(corner_radius=0.16, width=6.05, height=4.48, fill_color=C_PANEL_BG, fill_opacity=0.86, stroke_color=C_PURPLE, stroke_width=1.6).move_to(RIGHT * 3.28 + UP * 0.14)
-        p4_in.align_to(p4_box.get_top() + DOWN * 0.34, UP).align_to(p4_box.get_left() + RIGHT * 0.27, LEFT)
+        p4_in = VGroup(p4_t, p4_s, p4_list, p4_res, p4_div, p4_tip).arrange(DOWN, aligned_edge=LEFT, buff=0.15)
+        _fit_w(p4_in, 5.56)
+        p4_box = RoundedRectangle(corner_radius=0.16, width=6.05, height=4.62, fill_color=C_PANEL_BG, fill_opacity=0.86, stroke_color=C_PURPLE, stroke_width=1.6).move_to(RIGHT * 3.28 + UP * 0.14)
+        p4_in.align_to(p4_box.get_top() + DOWN * 0.34, UP).align_to(p4_box.get_left() + RIGHT * 0.24, LEFT)
         p4_card = VGroup(p4_box, p4_in)
 
-        self.play(FadeIn(p3_card, shift=RIGHT * 0.12), run_time=1.0)
-        self.wait(1.4)
+        self.play(FadeIn(p3_box, p3_t, p3_s, p3_pf, p3_div), run_time=0.85)
+        self.play(FadeIn(p3_app_t, cone_fig), run_time=0.75)
+        self.play(FadeIn(p3_app_txt, shift=RIGHT * 0.08), run_time=0.75)
+        self.play(Indicate(c_pt_l, color=C_GOLD, scale_factor=1.6), Indicate(c_pt_r, color=C_GOLD, scale_factor=1.6), run_time=0.75)
+        self.wait(1.8)
         cap = _swap_caption(
             self, cap,
-            r"而命题 4 让我们在已知 $S$ 是正则曲面时，免去繁琐的拓扑检查：光滑 $+$ 单射 $+$ 正则 $\Rightarrow$ 逆映射自动连续！",
+            r"而命题 4 让我们在已知 $S$ 是正则曲面时免去繁琐拓扑检查：例如球面经纬度只需验 $\|\mathbf{x}_\theta\wedge\mathbf{x}_\varphi\|=\sin\theta>0$！",
         )
-        self.play(FadeIn(p4_card, shift=LEFT * 0.12), run_time=1.0)
+        self.play(FadeIn(p4_box, p4_t, p4_s), run_time=0.65)
+        self.play(FadeIn(p4_list, shift=UP * 0.05), run_time=0.7)
+        self.play(FadeIn(p4_res, shift=UP * 0.05), run_time=0.6)
+        self.play(FadeIn(p4_div, p4_tip, shift=UP * 0.05), run_time=0.75)
         self.play(Indicate(p4_res, color=C_GOLD, scale_factor=1.03), run_time=0.65)
-        self.wait(2.5)
+        self.wait(2.8)
 
         self.play(FadeOut(*self.mobjects), run_time=0.6)
 

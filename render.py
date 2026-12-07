@@ -52,19 +52,40 @@ S1_7_GL = ROOT / "ch01_curves" / "s1_7_global_gl.py"
 
 S2_2_P1 = ROOT / "ch02_surfaces" / "s2_2_surfaces_part1.py"
 S2_2_P2 = ROOT / "ch02_surfaces" / "s2_2_surfaces_part2.py"
+S2_2_CALC = ROOT / "ch02_surfaces" / "s2_2_surfaces_calc.py"
 S2_2_GL = ROOT / "ch02_surfaces" / "s2_2_surfaces_gl.py"
 
 S2_3_P1 = ROOT / "ch02_surfaces" / "s2_3_change_params_part1.py"
 S2_3_P2 = ROOT / "ch02_surfaces" / "s2_3_change_params_part2.py"
+S2_3_CALC = ROOT / "ch02_surfaces" / "s2_3_change_params_calc.py"
 S2_3_GL = ROOT / "ch02_surfaces" / "s2_3_change_params_gl.py"
 
 S2_4_P1 = ROOT / "ch02_surfaces" / "s2_4_tangent_plane_part1.py"
 S2_4_P2 = ROOT / "ch02_surfaces" / "s2_4_tangent_plane_part2.py"
+S2_4_CALC = ROOT / "ch02_surfaces" / "s2_4_tangent_plane_calc.py"
 S2_4_GL = ROOT / "ch02_surfaces" / "s2_4_tangent_plane_gl.py"
 
 S2_5_P1 = ROOT / "ch02_surfaces" / "s2_5_first_fund_part1.py"
 S2_5_P2 = ROOT / "ch02_surfaces" / "s2_5_first_fund_part2.py"
+S2_5_CALC = ROOT / "ch02_surfaces" / "s2_5_first_fund_calc.py"
 S2_5_GL = ROOT / "ch02_surfaces" / "s2_5_first_fund_gl.py"
+
+S2_6_P1 = ROOT / "ch02_surfaces" / "s2_6_orientation_part1.py"
+S2_6_P2 = ROOT / "ch02_surfaces" / "s2_6_orientation_part2.py"
+S2_6_GL = ROOT / "ch02_surfaces" / "s2_6_orientation_gl.py"
+
+S2_7_P1 = ROOT / "ch02_surfaces" / "s2_7_compact_orientable_part1.py"
+S2_7_P2 = ROOT / "ch02_surfaces" / "s2_7_compact_orientable_part2.py"
+S2_7_GL = ROOT / "ch02_surfaces" / "s2_7_compact_orientable_gl.py"
+
+S2_8_P1 = ROOT / "ch02_surfaces" / "s2_8_geometric_area_part1.py"
+S2_8_P2 = ROOT / "ch02_surfaces" / "s2_8_geometric_area_part2.py"
+S2_8_GL = ROOT / "ch02_surfaces" / "s2_8_geometric_area_gl.py"
+
+S3_2_P1 = ROOT / "ch03_gauss_map" / "s3_2_gauss_map_part1.py"
+S3_2_P2 = ROOT / "ch03_gauss_map" / "s3_2_gauss_map_part2.py"
+S3_2_CALC = ROOT / "ch03_gauss_map" / "s3_2_gauss_map_calc.py"
+S3_2_GL = ROOT / "ch03_gauss_map" / "s3_2_gauss_map_gl.py"
 
 EPISODES: dict[str, tuple[list[ActSpec], Path]] = {
     "s1_2": (
@@ -163,11 +184,13 @@ EPISODES: dict[str, tuple[list[ActSpec], Path]] = {
             ActSpec("Act1SurfacesIntro", ce_script=S2_2_P1, ce_scene="Act1SurfacesIntro"),
             ActSpec("Act2PatchMapping3DGL", gl_script=S2_2_GL, gl_scene="Act2PatchMapping3DGL"),
             ActSpec("Act3RegularSurfaceDef", ce_script=S2_2_P1, ce_scene="Act3RegularSurfaceDef"),
+            ActSpec("Act3bJacobianWorkedGL", gl_script=S2_2_GL, gl_scene="Act3bJacobianWorkedGL"),
             ActSpec("Act4Counterexamples3DGL", gl_script=S2_2_GL, gl_scene="Act4Counterexamples3DGL"),
             ActSpec("Act5Figure8Tear2D", ce_script=S2_2_P1, ce_scene="Act5Figure8Tear2D"),
             ActSpec("Act6SphereAtlases3DGL", gl_script=S2_2_GL, gl_scene="Act6SphereAtlases3DGL"),
             ActSpec("Act7SphereAndGraphProofs", ce_script=S2_2_P1, ce_scene="Act7SphereAndGraphProofs"),
             ActSpec("Act8InverseImageProof", ce_script=S2_2_P2, ce_scene="Act8InverseImageProof"),
+            ActSpec("Act8bIFTWorked2D", ce_script=S2_2_CALC, ce_scene="Act8bIFTWorked2D"),
             ActSpec("Act9HyperboloidPhase3DGL", gl_script=S2_2_GL, gl_scene="Act9HyperboloidPhase3DGL"),
             ActSpec("Act10TorusAndRevolution3DGL", gl_script=S2_2_GL, gl_scene="Act10TorusAndRevolution3DGL"),
             ActSpec("Act11Prop2ExamplesAndProp3", ce_script=S2_2_P2, ce_scene="Act11Prop2ExamplesAndProp3"),
@@ -182,6 +205,7 @@ EPISODES: dict[str, tuple[list[ActSpec], Path]] = {
             ActSpec("Act3TransitionDefAndTrap", ce_script=S2_3_P1, ce_scene="Act3TransitionDefAndTrap"),
             ActSpec("Act4Thickening3DGL", gl_script=S2_3_GL, gl_scene="Act4Thickening3DGL"),
             ActSpec("Act5Prop1RigorousProof", ce_script=S2_3_P1, ce_scene="Act5Prop1RigorousProof"),
+            ActSpec("Act5bThickeningWorked2D", ce_script=S2_3_CALC, ce_scene="Act5bThickeningWorked2D"),
             ActSpec("Act6StereoInversion3DGL", gl_script=S2_3_GL, gl_scene="Act6StereoInversion3DGL"),
             ActSpec("Act7InversionCalcAndCounterex", ce_script=S2_3_P1, ce_scene="Act7InversionCalcAndCounterex"),
             ActSpec("Act8DiffFuncAndInvariance", ce_script=S2_3_P2, ce_scene="Act8DiffFuncAndInvariance"),
@@ -199,10 +223,12 @@ EPISODES: dict[str, tuple[list[ActSpec], Path]] = {
             ActSpec("Act2CurveVelocities3DGL", gl_script=S2_4_GL, gl_scene="Act2CurveVelocities3DGL"),
             ActSpec("Act3Prop1TangentProof", ce_script=S2_4_P1, ce_scene="Act3Prop1TangentProof"),
             ActSpec("Act4BasisAndNormalFormulas", ce_script=S2_4_P1, ce_scene="Act4BasisAndNormalFormulas"),
+            ActSpec("Act4bTangentPlaneWorked3DGL", gl_script=S2_4_GL, gl_scene="Act4bTangentPlaneWorked3DGL"),
             ActSpec("Act5SaddleSphereCone3DGL", gl_script=S2_4_GL, gl_scene="Act5SaddleSphereCone3DGL"),
             ActSpec("Act6Pushforward3DGL", gl_script=S2_4_GL, gl_scene="Act6Pushforward3DGL"),
             ActSpec("Act7Prop2DiffProof", ce_script=S2_4_P2, ce_scene="Act7Prop2DiffProof"),
             ActSpec("Act8ClassicDiffExamples", ce_script=S2_4_P2, ce_scene="Act8ClassicDiffExamples"),
+            ActSpec("Act8bArchimedesWorked2D", ce_script=S2_4_CALC, ce_scene="Act8bArchimedesWorked2D"),
             ActSpec("Act9HeightDistNormals3DGL", gl_script=S2_4_GL, gl_scene="Act9HeightDistNormals3DGL"),
             ActSpec("Act10InverseFuncThm", ce_script=S2_4_P2, ce_scene="Act10InverseFuncThm"),
             ActSpec("Act11WrapAndFold3DGL", gl_script=S2_4_GL, gl_scene="Act11WrapAndFold3DGL"),
@@ -214,6 +240,7 @@ EPISODES: dict[str, tuple[list[ActSpec], Path]] = {
         [
             ActSpec("Act1IntroMetric", ce_script=S2_5_P1, ce_scene="Act1IntroMetric"),
             ActSpec("Act2DefAndEFG", ce_script=S2_5_P1, ce_scene="Act2DefAndEFG"),
+            ActSpec("Act2bParaboloidMetricWorked2D", ce_script=S2_5_CALC, ce_scene="Act2bParaboloidMetricWorked2D"),
             ActSpec("Act3PatchDistortion3DGL", gl_script=S2_5_GL, gl_scene="Act3PatchDistortion3DGL"),
             ActSpec("Act4ClassicEFGPart1", ce_script=S2_5_P1, ce_scene="Act4ClassicEFGPart1"),
             ActSpec("Act5HelicoidAndCyl3DGL", gl_script=S2_5_GL, gl_scene="Act5HelicoidAndCyl3DGL"),
@@ -227,6 +254,79 @@ EPISODES: dict[str, tuple[list[ActSpec], Path]] = {
             ActSpec("Act13FirstFundOutro", ce_script=S2_5_P2, ce_scene="Act13FirstFundOutro"),
         ],
         ROOT / "output" / "do_carmo_2_5_first_fundamental_form_4k60.mp4",
+    ),
+    "s2_6": (
+        [
+            ActSpec("Act1OrientationIntro", ce_script=S2_6_P1, ce_scene="Act1OrientationIntro"),
+            ActSpec("Act2BasisAndJacobian", ce_script=S2_6_P1, ce_scene="Act2BasisAndJacobian"),
+            ActSpec("Act3DefOrientableAndCharts", ce_script=S2_6_P1, ce_scene="Act3DefOrientableAndCharts"),
+            ActSpec("Act4SphereStereo3DGL", gl_script=S2_6_GL, gl_scene="Act4SphereStereo3DGL"),
+            ActSpec("Act5Prop1NormalFieldProof", ce_script=S2_6_P1, ce_scene="Act5Prop1NormalFieldProof"),
+            ActSpec("Act6CylVsMobius3DGL", gl_script=S2_6_GL, gl_scene="Act6CylVsMobius3DGL"),
+            ActSpec("Act7MobiusGluingAndCalc", ce_script=S2_6_P2, ce_scene="Act7MobiusGluingAndCalc"),
+            ActSpec("Act8MobiusRigorousProof", ce_script=S2_6_P2, ce_scene="Act8MobiusRigorousProof"),
+            ActSpec("Act9TwistParity3DGL", gl_script=S2_6_GL, gl_scene="Act9TwistParity3DGL"),
+            ActSpec("Act10Prop2RegularValue", ce_script=S2_6_P2, ce_scene="Act10Prop2RegularValue"),
+            ActSpec("Act11LevelSetsGrad3DGL", gl_script=S2_6_GL, gl_scene="Act11LevelSetsGrad3DGL"),
+            ActSpec("Act12DiffeoAntipodalAndClosed", ce_script=S2_6_P2, ce_scene="Act12DiffeoAntipodalAndClosed"),
+            ActSpec("Act13KleinBottle3DGL", gl_script=S2_6_GL, gl_scene="Act13KleinBottle3DGL"),
+            ActSpec("Act14OrientationOutro", ce_script=S2_6_P2, ce_scene="Act14OrientationOutro"),
+        ],
+        ROOT / "output" / "do_carmo_2_6_orientation_4k60.mp4",
+    ),
+    "s2_7": (
+        [
+            ActSpec("Act1CompactIntro", ce_script=S2_7_P1, ce_scene="Act1CompactIntro"),
+            ActSpec("Act2LocalTubeAndIFT", ce_script=S2_7_P1, ce_scene="Act2LocalTubeAndIFT"),
+            ActSpec("Act3WorkedSphereJacobian", ce_script=S2_7_P1, ce_scene="Act3WorkedSphereJacobian"),
+            ActSpec("Act4SphereTorusTube3DGL", gl_script=S2_7_GL, gl_scene="Act4SphereTorusTube3DGL"),
+            ActSpec("Act5GlobalTubeCompactProof", ce_script=S2_7_P1, ce_scene="Act5GlobalTubeCompactProof"),
+            ActSpec("Act6NonCompactCounterex3DGL", gl_script=S2_7_GL, gl_scene="Act6NonCompactCounterex3DGL"),
+            ActSpec("Act7SignedDistAndRegularVal", ce_script=S2_7_P2, ce_scene="Act7SignedDistAndRegularVal"),
+            ActSpec("Act8ParallelOffsets3DGL", gl_script=S2_7_GL, gl_scene="Act8ParallelOffsets3DGL"),
+            ActSpec("Act9WorkedSignedDistCalc", ce_script=S2_7_P2, ce_scene="Act9WorkedSignedDistCalc"),
+            ActSpec("Act10ExtendToR3AndBump", ce_script=S2_7_P2, ce_scene="Act10ExtendToR3AndBump"),
+            ActSpec("Act11GlobalFieldAndPinch3DGL", gl_script=S2_7_GL, gl_scene="Act11GlobalFieldAndPinch3DGL"),
+            ActSpec("Act12CompactOutro", ce_script=S2_7_P2, ce_scene="Act12CompactOutro"),
+        ],
+        ROOT / "output" / "do_carmo_2_7_compact_orientable_4k60.mp4",
+    ),
+    "s2_8": (
+        [
+            ActSpec("Act1AreaParadoxIntro", ce_script=S2_8_P1, ce_scene="Act1AreaParadoxIntro"),
+            ActSpec("Act2SchwarzDerivation", ce_script=S2_8_P1, ce_scene="Act2SchwarzDerivation"),
+            ActSpec("Act3SchwarzLantern3DGL", gl_script=S2_8_GL, gl_scene="Act3SchwarzLantern3DGL"),
+            ActSpec("Act4SchwarzWorkedCalc", ce_script=S2_8_P1, ce_scene="Act4SchwarzWorkedCalc"),
+            ActSpec("Act5ProjAreaLemma", ce_script=S2_8_P1, ce_scene="Act5ProjAreaLemma"),
+            ActSpec("Act6TangentProj3DGL", gl_script=S2_8_GL, gl_scene="Act6TangentProj3DGL"),
+            ActSpec("Act7DoCarmoMainThm", ce_script=S2_8_P2, ce_scene="Act7DoCarmoMainThm"),
+            ActSpec("Act8SphereCap3DGL", gl_script=S2_8_GL, gl_scene="Act8SphereCap3DGL"),
+            ActSpec("Act9WorkedCapCalc", ce_script=S2_8_P2, ce_scene="Act9WorkedCapCalc"),
+            ActSpec("Act10FixSchwarzAndMinkowski", ce_script=S2_8_P2, ce_scene="Act10FixSchwarzAndMinkowski"),
+            ActSpec("Act11MinkowskiShell3DGL", gl_script=S2_8_GL, gl_scene="Act11MinkowskiShell3DGL"),
+            ActSpec("Act12Ch2FinaleOutro", ce_script=S2_8_P2, ce_scene="Act12Ch2FinaleOutro"),
+        ],
+        ROOT / "output" / "do_carmo_2_8_geometric_area_4k60.mp4",
+    ),
+    "s3_2": (
+        [
+            ActSpec("Act1GaussMapIntro", ce_script=S3_2_P1, ce_scene="Act1GaussMapIntro"),
+            ActSpec("Act2GaussMapDef3DGL", gl_script=S3_2_GL, gl_scene="Act2GaussMapDef3DGL"),
+            ActSpec("Act3DefAndExamples2D", ce_script=S3_2_P1, ce_scene="Act3DefAndExamples2D"),
+            ActSpec("Act4ClassicMaps3DGL", gl_script=S3_2_GL, gl_scene="Act4ClassicMaps3DGL"),
+            ActSpec("Act5SelfAdjointProof", ce_script=S3_2_P1, ce_scene="Act5SelfAdjointProof"),
+            ActSpec("Act6SecondFormAndMeusnier", ce_script=S3_2_P1, ce_scene="Act6SecondFormAndMeusnier"),
+            ActSpec("Act7MeusnierSections3DGL", gl_script=S3_2_GL, gl_scene="Act7MeusnierSections3DGL"),
+            ActSpec("Act8PrincipalAndEuler", ce_script=S3_2_P2, ce_scene="Act8PrincipalAndEuler"),
+            ActSpec("Act9ParaboloidWorked2D", ce_script=S3_2_CALC, ce_scene="Act9ParaboloidWorked2D"),
+            ActSpec("Act10GaussMeanAndPoints", ce_script=S3_2_P2, ce_scene="Act10GaussMeanAndPoints"),
+            ActSpec("Act11TorusAndMonkey3DGL", gl_script=S3_2_GL, gl_scene="Act11TorusAndMonkey3DGL"),
+            ActSpec("Act12UmbilicTheorem", ce_script=S3_2_P2, ce_scene="Act12UmbilicTheorem"),
+            ActSpec("Act13AsymptoticAndDupin2D", ce_script=S3_2_CALC, ce_scene="Act13AsymptoticAndDupin2D"),
+            ActSpec("Act14DupinSlices3DGL", gl_script=S3_2_GL, gl_scene="Act14DupinSlices3DGL"),
+            ActSpec("Act15GaussMapOutro", ce_script=S3_2_P2, ce_scene="Act15GaussMapOutro"),
+        ],
+        ROOT / "output" / "do_carmo_3_2_gauss_map_4k60.mp4",
     ),
 }
 

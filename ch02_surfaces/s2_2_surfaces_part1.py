@@ -292,49 +292,68 @@ class Act3RegularSurfaceDef(Scene):
         top_grp = VGroup(rt, j_mat, eq_chain).arrange(DOWN, aligned_edge=LEFT, buff=0.14)
         top_grp.move_to(r_box.get_top() + DOWN * 1.42).align_to(r_box.get_left() + RIGHT * 0.26, LEFT)
 
-        # Bottom mini live animation inside r_box: unit square (du, dv) -> parallelogram (x_u, x_v) collapsing when angle -> 0!
-        ang_trk = ValueTracker(np.deg2rad(68.0))
-        po = r_box.get_bottom() + UP * 0.62 + RIGHT * 0.25
-        sq_o = r_box.get_bottom() + UP * 0.62 + LEFT * 2.05
+        # Bottom mini live animation inside r_box: unit square (1×1) -> parallelogram (|x_u|=1, |x_v|=1) collapsing when θ -> 0°!
+        ang_trk = ValueTracker(np.deg2rad(60.0))
+        po = r_box.get_bottom() + UP * 0.68 + RIGHT * 0.22
+        sq_o = r_box.get_bottom() + UP * 0.68 + LEFT * 2.15
+        unit_vis = 0.86  # identical visual scale for 1×1 square AND |x_u|=1, |x_v|=1!
 
-        u_sq = Polygon(sq_o, sq_o + RIGHT * 0.72, sq_o + RIGHT * 0.72 + UP * 0.72, sq_o + UP * 0.72,
-                       fill_color=C_BLUE, fill_opacity=0.25, stroke_color=C_BLUE_LIGHT, stroke_width=2.0)
-        sq_lbl = MathTex(r"du\,dv", font_size=15, color=C_BLUE_LIGHT).move_to(u_sq)
-        map_a = Arrow(sq_o + RIGHT * 0.90 + UP * 0.36, po + LEFT * 0.22 + UP * 0.36, color=C_GOLD, buff=0, stroke_width=2.4, tip_length=0.12)
+        u_sq = Polygon(
+            sq_o,
+            sq_o + RIGHT * unit_vis,
+            sq_o + RIGHT * unit_vis + UP * unit_vis,
+            sq_o + UP * unit_vis,
+            fill_color=C_BLUE, fill_opacity=0.25, stroke_color=C_BLUE_LIGHT, stroke_width=2.0,
+        )
+        sq_lbl = MathTex(r"1\times 1", font_size=15, color=C_BLUE_LIGHT).move_to(u_sq)
+        sq_area = rich_zh(r"面积 $=1$", font_size=12, color=C_BLUE_LIGHT).next_to(u_sq, DOWN, buff=0.06)
+        map_a = Arrow(sq_o + RIGHT * (unit_vis + 0.16) + UP * 0.43, po + LEFT * 0.22 + UP * 0.43, color=C_GOLD, buff=0, stroke_width=2.4, tip_length=0.12)
         map_l = MathTex(r"d\mathbf{x}_q", font_size=16, color=C_GOLD).next_to(map_a, UP, buff=0.05)
 
         def _para_mob():
             a = ang_trk.get_value()
-            vu = np.array([1.05, 0.0, 0.0])
-            vv = 0.88 * np.array([np.cos(a), np.sin(a), 0.0])
+            vu = np.array([unit_vis, 0.0, 0.0])
+            vv = unit_vis * np.array([np.cos(a), np.sin(a), 0.0])
             is_deg = a < 0.14
-            col = C_RED if is_deg else C_GREEN
-            poly = Polygon(po, po + vu, po + vu + vv, po + vv, fill_color=col, fill_opacity=0.30, stroke_color=col, stroke_width=1.8)
+            col = C_RED if is_deg else C_GOLD
+            poly = Polygon(po, po + vu, po + vu + vv, po + vv, fill_color=col, fill_opacity=0.28, stroke_color=col, stroke_width=1.8)
+            arc = Arc(radius=0.26, start_angle=0.0, angle=max(0.02, a), arc_center=po, color=C_GOLD, stroke_width=2.0)
             au = Arrow(po, po + vu, color=C_RED, buff=0, stroke_width=3.0, tip_length=0.12)
             av = Arrow(po, po + vv, color=C_GREEN, buff=0, stroke_width=3.0, tip_length=0.12)
-            return VGroup(poly, au, av)
+            lu = MathTex(r"1", font_size=14, color=C_RED).next_to(po + 0.5 * vu, DOWN, buff=0.04)
+            lv_off = np.array([-np.sin(a), np.cos(a), 0.0]) * 0.14
+            lv = MathTex(r"1", font_size=14, color=C_GREEN).move_to(po + 0.5 * vv + lv_off)
+            return VGroup(poly, arc, au, av, lu, lv)
 
         para_mob = always_redraw(_para_mob)
-        area_pre = MathTex(r"\|\mathbf{x}_u \wedge \mathbf{x}_v\| =", font_size=16, color=C_GOLD)
-        area_num = DecimalNumber(np.sin(np.deg2rad(68.0)), num_decimal_places=2, font_size=17, color=C_GOLD)
+        theta_pre = MathTex(r"\theta=", font_size=15, color=C_MUTED)
+        theta_num = DecimalNumber(60.0, num_decimal_places=0, font_size=15, color=C_GOLD)
+        theta_deg = MathTex(r"^\circ,\;", font_size=15, color=C_GOLD)
+        theta_num.add_updater(lambda d: d.set_value(np.rad2deg(ang_trk.get_value())))
+        area_pre = MathTex(r"\|\mathbf{x}_u \wedge \mathbf{x}_v\| = 1\cdot 1\cdot\sin\theta =", font_size=15, color=C_GOLD)
+        area_num = DecimalNumber(np.sin(np.deg2rad(60.0)), num_decimal_places=2, font_size=16, color=C_GOLD)
         area_num.add_updater(lambda d: d.set_value(abs(np.sin(ang_trk.get_value()))))
-        area_row = VGroup(area_pre, area_num).arrange(RIGHT, buff=0.06).move_to(r_box.get_bottom() + UP * 0.24 + RIGHT * 1.15)
+        area_row = VGroup(theta_pre, theta_num, theta_deg, area_pre, area_num).arrange(RIGHT, buff=0.04)
+        _fit_w(area_row, 5.45)
+        area_row.move_to(r_box.get_bottom() + UP * 0.24)
 
         cap = _swap_caption(
             self, cap,
-            r"几何上，$d\mathbf{x}_q$ 单射就是 $\mathbf{x}_u$ 与 $\mathbf{x}_v$ 张成的平行四边形面积 $\|\mathbf{x}_u \wedge \mathbf{x}_v\| > 0$，绝不压扁成一条线！",
+            r"当 $\|\mathbf{x}_u\|=\|\mathbf{x}_v\|=1$ 时，平行四边形面积就是 $1\cdot 1\cdot\sin\theta$：$\theta=60^\circ$ 得 $0.87$，$\theta\to 0^\circ$ 压扁归零！",
         )
         self.play(FadeIn(r_box, rt, j_mat), run_time=0.85)
         self.play(FadeIn(eq_chain[0], shift=UP * 0.05), run_time=0.65)
         self.play(FadeIn(eq_chain[1], shift=UP * 0.05), run_time=0.8)
         self.play(FadeIn(eq_chain[2], shift=UP * 0.05), run_time=0.65)
-        self.play(FadeIn(u_sq, sq_lbl, map_a, map_l, para_mob, area_row), run_time=0.75)
-        # Collapse parallelogram to 0° -> show singular warning -> bounce back to 68°!
-        self.play(ang_trk.animate.set_value(0.04), run_time=1.8, rate_func=smooth)
-        self.wait(0.6)
-        self.play(ang_trk.animate.set_value(np.deg2rad(68.0)), run_time=1.4, rate_func=smooth)
-        self.wait(1.6)
+        self.play(FadeIn(u_sq, sq_lbl, sq_area, map_a, map_l, para_mob, area_row), run_time=0.75)
+        self.wait(0.8)
+        # Collapse parallelogram to ~2° -> show singular warning -> bounce back to 60°!
+        self.play(ang_trk.animate.set_value(0.03), run_time=2.0, rate_func=smooth)
+        self.wait(0.9)
+        self.play(ang_trk.animate.set_value(np.deg2rad(60.0)), run_time=1.5, rate_func=smooth)
+        self.wait(1.8)
 
+        theta_num.clear_updaters()
         area_num.clear_updaters()
         self.play(FadeOut(*self.mobjects), run_time=0.6)
 
@@ -374,11 +393,28 @@ class Act5Figure8Tear2D(Scene):
         def _t_to_l(t: float) -> np.ndarray:
             return lc + RIGHT * (0.5 * bar_w * (t / np.pi))
 
+        # Live red distance segment from 0 to t_k in the interval!
+        dist_bar_l = always_redraw(lambda: Line(
+            lc + UP * 0.26, _t_to_l(t_trk.get_value()) + UP * 0.26,
+            color=C_RED, stroke_width=4.0,
+        ))
+        dist_tick_l0 = Line(lc + UP * 0.16, lc + UP * 0.36, color=C_GOLD, stroke_width=2.2)
+        dist_tick_lk = always_redraw(lambda: Line(
+            _t_to_l(t_trk.get_value()) + UP * 0.16, _t_to_l(t_trk.get_value()) + UP * 0.36,
+            color=C_RED, stroke_width=2.2,
+        ))
+
         dot_tk_l = glowing_dot(_t_to_l(0.55 * np.pi), color=C_RED, radius=0.07)
         dot_tk_l.add_updater(lambda m: m.move_to(_t_to_l(t_trk.get_value())))
-        tk_lbl = MathTex(r"t_k \to \pi^-", font_size=18, color=C_RED).move_to(lc + RIGHT * 1.25 + UP * 0.46)
+        tk_pre = MathTex(r"t_k =", font_size=17, color=C_RED)
+        tk_num = DecimalNumber(0.55 * np.pi, num_decimal_places=2, font_size=17, color=C_RED)
+        tk_num.add_updater(lambda d: d.set_value(t_trk.get_value()))
+        tk_sep = MathTex(r",\;\; |t_k - 0| =", font_size=17, color=C_GOLD)
+        dt_num = DecimalNumber(0.55 * np.pi, num_decimal_places=2, font_size=17, color=C_RED)
+        dt_num.add_updater(lambda d: d.set_value(abs(t_trk.get_value())))
+        tk_lbl = VGroup(tk_pre, tk_num, tk_sep, dt_num).arrange(RIGHT, buff=0.05).move_to(lb.get_top() + DOWN * 0.88)
 
-        l_bot = rich_zh(r"在区间里，$t_k$ 远离 $0$（距离 $\to \pi$）！", font_size=15, color=C_RED, weight="BOLD").move_to(lb.get_bottom() + UP * 0.34)
+        l_bot = rich_zh(r"在 $t=3.10$：原像离 $0$ 远达 $3.10$（$\to \pi\approx 3.14$）！", font_size=14, color=C_RED, weight="BOLD").move_to(lb.get_bottom() + UP * 0.34)
 
         # Center mapping arrow
         mid_a = Arrow(LEFT * 0.56, RIGHT * 0.56, color=C_GOLD, buff=0, stroke_width=3.6, tip_length=0.18).shift(UP * 0.36)
@@ -388,18 +424,38 @@ class Act5Figure8Tear2D(Scene):
         # Right: Figure-8 curve α(t) = (sin t, sin 2t) with glowing yellow open ball V around origin!
         rb = RoundedRectangle(corner_radius=0.16, width=5.45, height=3.85, fill_color=C_PANEL_BG, fill_opacity=0.84, stroke_color=C_RED, stroke_width=1.6).move_to(RIGHT * 3.55 + UP * 0.36)
         rt = rich_zh(r"8 字形像 $\alpha(t)=(\sin t,\; \sin 2t)$", font_size=18, color=C_RED, weight="BOLD").move_to(rb.get_top() + DOWN * 0.32)
-        rc = rb.get_center() + UP * 0.02
+        rc = rb.get_center() + DOWN * 0.14
 
         def f8_pt(t: float) -> np.ndarray:
-            return rc + np.array([1.75 * np.sin(t), 1.02 * np.sin(2.0 * t), 0.0])
+            return rc + np.array([1.72 * np.sin(t), 0.90 * np.sin(2.0 * t), 0.0])
 
         f8_mob = ParametricFunction(f8_pt, t_range=[-np.pi + 0.02, np.pi - 0.02], color=C_BLUE_LIGHT, stroke_width=3.6)
-        ball_v = Circle(radius=0.52, color=C_GOLD, stroke_width=2.2, fill_color=C_GOLD, fill_opacity=0.14).move_to(rc)
-        v_lbl = MathTex(r"V", font_size=18, color=C_GOLD).move_to(rc + UP * 0.70 + RIGHT * 0.20)
+        ball_v = Circle(radius=0.48, color=C_GOLD, stroke_width=2.2, fill_color=C_GOLD, fill_opacity=0.14).move_to(rc)
+        v_lbl = MathTex(r"V", font_size=17, color=C_GOLD).move_to(rc + UP * 0.64 + RIGHT * 0.18)
         dot_0_r = Dot(rc, radius=0.075, color=C_GOLD)
+        chord_r = always_redraw(lambda: Line(rc, f8_pt(t_trk.get_value()), color=C_GOLD, stroke_width=3.6))
         dot_tk_r = glowing_dot(f8_pt(0.55 * np.pi), color=C_RED, radius=0.07)
         dot_tk_r.add_updater(lambda m: m.move_to(f8_pt(t_trk.get_value())))
-        r_bot = rich_zh(r"但在 $\mathbb{R}^2$ 中，$\alpha(t_k) \to \alpha(0)$ 钻进 $V$！", font_size=15, color=C_GOLD, weight="BOLD").move_to(rb.get_bottom() + UP * 0.34)
+
+        ax_pre = MathTex(r"\alpha=(", font_size=15, color=C_BLUE_LIGHT)
+        ax_num = DecimalNumber(np.sin(0.55 * np.pi), num_decimal_places=2, include_sign=False, font_size=15, color=C_BLUE_LIGHT)
+        ax_com = MathTex(r",", font_size=15, color=C_BLUE_LIGHT)
+        ay_num = DecimalNumber(np.sin(1.10 * np.pi), num_decimal_places=2, include_sign=True, font_size=15, color=C_BLUE_LIGHT)
+        ad_pre = MathTex(r"),\;\|\alpha\|=", font_size=15, color=C_GOLD)
+        ad_num = DecimalNumber(
+            float(np.hypot(np.sin(0.55 * np.pi), np.sin(1.10 * np.pi))),
+            num_decimal_places=2, font_size=15, color=C_GOLD,
+        )
+        ax_num.add_updater(lambda d: d.set_value(float(np.sin(t_trk.get_value()))))
+        ay_num.add_updater(lambda d: d.set_value(float(np.sin(2.0 * t_trk.get_value()))))
+        ad_num.add_updater(lambda d: d.set_value(float(np.hypot(np.sin(t_trk.get_value()), np.sin(2.0 * t_trk.get_value())))))
+        r_readout = VGroup(ax_pre, ax_num, ax_com, ay_num, ad_pre, ad_num).arrange(RIGHT, buff=0.06)
+        ax_com.align_to(ax_num, DOWN).shift(DOWN * 0.03 + LEFT * 0.02)
+        ay_num.shift(RIGHT * 0.04)
+        _fit_w(r_readout, 5.05)
+        r_readout.move_to(rb.get_top() + DOWN * 0.84)
+
+        r_bot = rich_zh(r"在 $t=3.10$：像离原点仅 $0.09$，钻进 $V$！", font_size=14, color=C_GOLD, weight="BOLD").move_to(rb.get_bottom() + UP * 0.34)
 
         # Bottom algebraic injectivity check + polar plane subtle warning!
         warn_in = VGroup(
@@ -422,25 +478,26 @@ class Act5Figure8Tear2D(Scene):
             FadeIn(rb, rt), Create(f8_mob), FadeIn(ball_v, v_lbl, dot_0_r),
             run_time=1.15,
         )
-        self.play(FadeIn(dot_tk_l, dot_tk_r, tk_lbl), run_time=0.45)
+        self.play(FadeIn(dist_bar_l, dist_tick_l0, dist_tick_lk, chord_r, dot_tk_l, dot_tk_r, tk_lbl, r_readout), run_time=0.55)
 
         cap = _swap_caption(
             self, cap,
-            r"盯住红点！当 $t_k \to \pi^-$ 滑向区间最右端时，右图 $\alpha(t_k)$ 却一头扎回原点 $\alpha(0)$ —— 逆映射把原点邻域生生撕成两截！",
+            r"盯住两边的红线与金线！当 $t_k$ 滑到 $3.10$ 时，左图距离拉长到 $3.10$，右图 $\alpha(3.10)\approx(0.04,-0.08)$ 却贴到原点 $0.09$ 内！",
         )
-        self.play(t_trk.animate.set_value(0.985 * np.pi), run_time=3.6, rate_func=smooth)
+        self.play(t_trk.animate.set_value(3.10), run_time=4.0, rate_func=smooth)
         self.play(FadeIn(l_bot, r_bot, mid_b), run_time=0.65)
-        self.wait(1.1)
+        self.play(Indicate(dt_num, color=C_RED, scale_factor=1.15), Indicate(ad_num, color=C_GOLD, scale_factor=1.15), run_time=0.7)
+        self.wait(2.2)
 
         cap = _swap_caption(
             self, cap,
             r"另注意：定义说的是「存在」好参数化！单个参数化（如极坐标在原点）失效，并不代表曲面本身不是正则曲面！",
         )
         self.play(FadeIn(warn_card, shift=UP * 0.12), run_time=0.85)
-        self.wait(2.5)
+        self.wait(2.8)
 
-        dot_tk_l.clear_updaters()
-        dot_tk_r.clear_updaters()
+        for m in (dot_tk_l, dot_tk_r, tk_num, dt_num, ax_num, ay_num, ad_num):
+            m.clear_updaters()
         self.play(FadeOut(*self.mobjects), run_time=0.6)
 
 
@@ -461,39 +518,47 @@ class Act7SphereAndGraphProofs(Scene):
         p1_t = zh("命题 1（函数图像定理 — Monge Patch）", font_size=19, color=C_GREEN, weight="BOLD")
         p1_s = rich_zh(r"设 $f: U \subset \mathbb{R}^2 \to \mathbb{R}$ 光滑，则图像 $S = \{(x,y,f(x,y))\}$ 为正则曲面。取 $\mathbf{x}(u,v) = (u,\; v,\; f(u,v))$：", font_size=15, color=WHITE)
         p1_row = VGroup(
-            rich_zh(r"① 分量显然 $C^\infty$", font_size=15, color=C_BLUE_LIGHT),
-            rich_zh(r"② $\mathbf{x}^{-1}(x,y,z)=(x,y)$ 连续双射", font_size=15, color=C_GREEN),
+            rich_zh(r"① 分量 $C^\infty$", font_size=14, color=C_BLUE_LIGHT),
+            rich_zh(r"② $\mathbf{x}^{-1}(x,y,z)=(x,y)$ 连续双射", font_size=14, color=C_GREEN),
             VGroup(
-                zh("③", font_size=16, color=C_GOLD),
-                MathTex(r"\mathbf{x}_u \wedge \mathbf{x}_v = (-f_u,\; -f_v,\; 1) \neq \mathbf{0}\;\;\blacksquare", font_size=19, color=C_GOLD),
-            ).arrange(RIGHT, buff=0.06),
-        ).arrange(RIGHT, buff=0.36)
-        _fit_w(p1_row, 11.9)
-        p1_in = VGroup(p1_t, p1_s, p1_row).arrange(DOWN, aligned_edge=LEFT, buff=0.10)
+                zh("③", font_size=15, color=C_GOLD),
+                MathTex(
+                    r"\mathbf{x}_u=(1,0,f_u),\;\mathbf{x}_v=(0,1,f_v)\Rightarrow \mathbf{x}_u\wedge\mathbf{x}_v=(-f_u,-f_v,1)\neq\mathbf{0}",
+                    font_size=17, color=C_GOLD,
+                ),
+            ).arrange(RIGHT, buff=0.05),
+        ).arrange(RIGHT, buff=0.28)
+        _fit_w(p1_row, 12.1)
+        p1_ex = rich_zh(
+            r"例：抛物面 $f(u,v)=u^2+v^2$ 在 $(1,1)$：$f_u=f_v=2 \;\Rightarrow\; \mathbf{x}_u\wedge\mathbf{x}_v=(-2,-2,1)$，第 3 分量恒为 $1\neq 0$！",
+            font_size=13, color=C_TEAL,
+        )
+        p1_in = VGroup(p1_t, p1_s, p1_row, p1_ex).arrange(DOWN, aligned_edge=LEFT, buff=0.07)
         _fit_w(p1_in, 12.1)
-        p1_card = make_info_card(p1_in, border_color=C_GREEN, pad_x=0.30, pad_y=0.13)
-        p1_card.to_edge(UP, buff=0.84)
+        p1_card = make_info_card(p1_in, border_color=C_GREEN, pad_x=0.30, pad_y=0.11)
+        p1_card.to_edge(UP, buff=0.80)
 
         self.play(FadeIn(p1_card[0]), FadeIn(p1_t, p1_s), run_time=0.75)
         self.play(FadeIn(p1_row[0]), run_time=0.45)
         self.play(FadeIn(p1_row[1]), run_time=0.45)
-        self.play(FadeIn(p1_row[2]), run_time=0.55)
-        self.wait(1.0)
+        self.play(FadeIn(p1_row[2]), run_time=0.6)
+        self.play(FadeIn(p1_ex, shift=UP * 0.04), run_time=0.55)
+        self.wait(1.4)
 
-        # Lower half: Interactive 2D cross-section of Stereographic Projection (left) + Exact Derivation (right)!
-        lb = RoundedRectangle(corner_radius=0.16, width=5.40, height=3.88, fill_color=C_PANEL_BG, fill_opacity=0.84, stroke_color=C_BLUE, stroke_width=1.5).move_to(LEFT * 3.55 + DOWN * 0.72)
-        lt = zh("球极投影纵截面（相似三角形！）", font_size=17, color=C_BLUE_LIGHT, weight="BOLD").move_to(lb.get_top() + DOWN * 0.28)
-        oc = lb.get_center() + DOWN * 0.14 + LEFT * 0.42
-        rad = 1.15
+        # Lower half: Interactive 2D cross-section of Stereographic Projection (left) + Exact Derivation & Numeric Check (right)!
+        lb = RoundedRectangle(corner_radius=0.16, width=5.65, height=3.86, fill_color=C_PANEL_BG, fill_opacity=0.84, stroke_color=C_BLUE, stroke_width=1.5).move_to(LEFT * 3.45 + DOWN * 0.80)
+        lt = rich_zh(r"纵截面（$y=0$）：大小相似直角三角形", font_size=16, color=C_BLUE_LIGHT, weight="BOLD").move_to(lb.get_top() + DOWN * 0.25)
+        oc = lb.get_center() + DOWN * 0.02 + LEFT * 0.65
+        rad = 1.02
 
-        circ = Circle(radius=rad, color=C_BLUE_LIGHT, stroke_width=3.2).move_to(oc)
-        eq_line = Line(oc + LEFT * 1.55, oc + RIGHT * 2.55, color=AXIS_COLOR, stroke_width=1.8)
-        z_line = DashedLine(oc + DOWN * 1.32, oc + UP * 1.42, color=AXIS_COLOR, stroke_width=1.4)
+        circ = Circle(radius=rad, color=C_BLUE_LIGHT, stroke_width=3.0).move_to(oc)
+        eq_line = Line(oc + LEFT * 1.32, oc + RIGHT * 2.58, color=AXIS_COLOR, stroke_width=1.8)
+        z_line = DashedLine(oc + DOWN * 1.15, oc + UP * 1.24, color=AXIS_COLOR, stroke_width=1.4)
         n_pt = oc + UP * rad
-        n_dot = Dot(n_pt, radius=0.065, color=C_RED)
-        n_lbl = MathTex(r"N(0,0,1)", font_size=15, color=C_RED).next_to(n_pt, UL := UP + LEFT, buff=0.06)
+        n_dot = Dot(n_pt, radius=0.06, color=C_RED)
+        n_lbl = MathTex(r"N(0,0,1)", font_size=14, color=C_RED).next_to(n_pt, UP + LEFT, buff=0.09)
 
-        rho_trk = ValueTracker(1.65)  # planar radius r = sqrt(u^2 + v^2)
+        rho_trk = ValueTracker(2.00)  # start right at clean Q = (2, 0, 0) <-> P = (4/5, 0, 3/5)!
 
         def _stereo_pq(r_p: float):
             denom = r_p**2 + 1.0
@@ -503,76 +568,132 @@ class Act7SphereAndGraphProofs(Scene):
 
         def _stereo_geom():
             P, Q, pz = _stereo_pq(rho_trk.get_value())
-            tri_small = Polygon(n_pt, oc + rad * np.array([0.0, pz, 0.0]), P, fill_color=C_GREEN, fill_opacity=0.22, stroke_color=C_GREEN, stroke_width=1.4)
-            # Extend golden ray through whichever of P, Q is further from North Pole N!
+            tri_big = Polygon(n_pt, oc, Q, fill_color=C_GOLD, fill_opacity=0.10, stroke_color=C_GOLD, stroke_width=1.4)
+            tri_small = Polygon(n_pt, oc + rad * np.array([0.0, pz, 0.0]), P, fill_color=C_GREEN, fill_opacity=0.28, stroke_color=C_GREEN, stroke_width=1.8)
             ray = Line(n_pt, P if pz < 0 else Q, color=C_GOLD, stroke_width=2.6)
             dp = Dot(P, radius=0.065, color=C_GREEN)
             dq = Dot(Q, radius=0.065, color=C_GOLD)
-            return VGroup(tri_small, ray, dp, dq)
+            return VGroup(tri_big, tri_small, ray, dp, dq)
 
         st_mob = always_redraw(_stereo_geom)
-        pl = MathTex(r"P(x,y,z)", font_size=14, color=C_GREEN)
-        pl.add_background_rectangle(color=C_PANEL_BG, opacity=0.88, buff=0.035)
+        pl = MathTex(r"P", font_size=14, color=C_GREEN)
+        pl.add_background_rectangle(color=C_PANEL_BG, opacity=0.88, buff=0.03)
         pl.set_z_index(10)
-        ql = MathTex(r"Q(u,v,0)", font_size=14, color=C_GOLD)
-        ql.add_background_rectangle(color=C_PANEL_BG, opacity=0.88, buff=0.035)
+        ql = MathTex(r"Q", font_size=14, color=C_GOLD)
+        ql.add_background_rectangle(color=C_PANEL_BG, opacity=0.88, buff=0.03)
         ql.set_z_index(10)
 
         def _upd_pl(m):
             P, _, pz = _stereo_pq(rho_trk.get_value())
             if pz < 0:
-                m.next_to(P, RIGHT, buff=0.10).shift(DOWN * 0.13)
+                m.next_to(P, RIGHT, buff=0.08).shift(DOWN * 0.10)
             else:
-                m.next_to(P, RIGHT, buff=0.08).shift(UP * 0.12)
+                m.next_to(P, UP + RIGHT, buff=0.06)
 
         def _upd_ql(m):
             _, Q, pz = _stereo_pq(rho_trk.get_value())
             if pz < 0:
-                # Southern hemisphere: ray extends downward-right to P, so place Q label ABOVE equator line!
-                m.next_to(Q, UP + RIGHT, buff=0.07)
+                m.next_to(Q, UP + RIGHT, buff=0.06)
             else:
-                m.next_to(Q, DOWN, buff=0.09)
+                m.next_to(Q, DOWN, buff=0.07)
 
         pl.add_updater(_upd_pl)
         ql.add_updater(_upd_ql)
         pl.update()
         ql.update()
 
-        # Right card: Complete stereographic algebra + check x²+y²+z² = 1!
-        rt = rich_zh(r"球极投影仅需 $2$ 张片盖满 $S^2$！", font_size=18, color=C_GOLD, weight="BOLD")
-        s1 = MathTex(r"\frac{u}{x} = \frac{v}{y} = \frac{1}{1 - z} \quad\Longrightarrow\quad \pi_N(x,y,z) = \Bigl(\frac{x}{1-z},\;\frac{y}{1-z}\Bigr)", font_size=18, color=WHITE)
+        # On-edge exact numeric labels for Q=(2,0,0) <-> P=(4/5,0,3/5)!
+        p_ex, q_ex, pz_ex = _stereo_pq(2.0)
+        h_ex = oc + rad * np.array([0.0, pz_ex, 0.0])
+        lbl_sh = MathTex(r"\tfrac{2}{5}", font_size=14, color=C_GREEN).next_to(0.5 * (n_pt + h_ex), LEFT, buff=0.06)
+        lbl_sb = MathTex(r"\tfrac{4}{5}", font_size=14, color=C_GREEN).next_to(0.5 * (h_ex + p_ex), DOWN, buff=0.04)
+        lbl_bh = MathTex(r"1", font_size=14, color=C_GOLD).next_to(0.5 * (oc + h_ex), LEFT, buff=0.07)
+        lbl_bb = MathTex(r"u=2", font_size=14, color=C_GOLD).move_to(oc + rad * np.array([1.52, 0.0, 0.0]) + DOWN * 0.22)
+        lbl_bb.add_background_rectangle(color=C_PANEL_BG, opacity=0.90, buff=0.025)
+        lbl_pex = MathTex(r"(\tfrac{4}{5},0,\tfrac{3}{5})", font_size=13, color=C_GREEN).next_to(p_ex, UP + RIGHT, buff=0.05)
+        lbl_pex.add_background_rectangle(color=C_PANEL_BG, opacity=0.90, buff=0.025)
+        lbl_qex = MathTex(r"(2,0,0)", font_size=13, color=C_GOLD).next_to(q_ex, UP + RIGHT, buff=0.04)
+        lbl_qex.add_background_rectangle(color=C_PANEL_BG, opacity=0.90, buff=0.025)
+        ex_edge_tags = VGroup(lbl_sh, lbl_sb, lbl_bh, lbl_bb, lbl_pex, lbl_qex).set_z_index(12)
+
+        # Live numeric readout bar at bottom of left box
+        st_u_pre = MathTex(r"u=", font_size=14, color=C_GOLD)
+        st_u = DecimalNumber(2.0, num_decimal_places=2, font_size=14, color=C_GOLD)
+        st_x_pre = MathTex(r"\;\leftrightarrow\;x=", font_size=14, color=C_GREEN)
+        st_x = DecimalNumber(0.8, num_decimal_places=2, font_size=14, color=C_GREEN)
+        st_z_pre = MathTex(r",\;z=", font_size=14, color=C_GREEN)
+        st_z = DecimalNumber(0.6, num_decimal_places=2, include_sign=True, font_size=14, color=C_GREEN)
+        st_s_pre = MathTex(r",\;x^2+z^2=", font_size=14, color=C_TEAL)
+        st_s = DecimalNumber(1.0, num_decimal_places=2, font_size=14, color=C_TEAL)
+        st_u.add_updater(lambda d: d.set_value(rho_trk.get_value()))
+        st_x.add_updater(lambda d: d.set_value(2.0 * rho_trk.get_value() / (rho_trk.get_value() ** 2 + 1.0)))
+        st_z.add_updater(lambda d: d.set_value((rho_trk.get_value() ** 2 - 1.0) / (rho_trk.get_value() ** 2 + 1.0)))
+        st_s.add_updater(lambda d: d.set_value(1.0))
+        st_bar = VGroup(st_u_pre, st_u, st_x_pre, st_x, st_z_pre, st_z, st_s_pre, st_s).arrange(RIGHT, buff=0.03)
+        _fit_w(st_bar, 5.25)
+        st_bar.move_to(lb.get_bottom() + UP * 0.25)
+
+        # Right card: Complete stereographic algebra + numeric round-trip verification!
+        rt = rich_zh(r"球极投影仅需 $2$ 张片盖满 $S^2$", font_size=17, color=C_GOLD, weight="BOLD")
+        s1 = MathTex(r"\frac{u}{x} = \frac{v}{y} = \frac{1}{1 - z} \;\Longrightarrow\; \pi_N(x,y,z) = \Bigl(\frac{x}{1-z},\;\frac{y}{1-z}\Bigr)", font_size=17, color=WHITE)
         s2 = VGroup(
-            rich_zh(r"记 $r^2 = u^2 + v^2 = \frac{x^2+y^2}{(1-z)^2} = \frac{1-z^2}{(1-z)^2} = \frac{1+z}{1-z}$，反解 $z$：", font_size=14, color=C_MUTED),
-            MathTex(r"\mathbf{x}_N(u,v) = \left(\frac{2u}{r^2+1},\;\frac{2v}{r^2+1},\;\frac{r^2-1}{r^2+1}\right)", font_size=21, color=C_GOLD),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.07)
+            rich_zh(r"记 $r^2 = u^2 + v^2 = \frac{x^2+y^2}{(1-z)^2} = \frac{1+z}{1-z}$，反解 $z$：", font_size=13, color=C_MUTED),
+            MathTex(r"\mathbf{x}_N(u,v) = \left(\frac{2u}{r^2+1},\;\frac{2v}{r^2+1},\;\frac{r^2-1}{r^2+1}\right)", font_size=20, color=C_GOLD),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.05)
         s3 = MathTex(
-            r"x^2+y^2+z^2 = \frac{4r^2 + (r^2-1)^2}{(r^2+1)^2} = \frac{(r^2+1)^2}{(r^2+1)^2} = 1",
-            font_size=18, color=C_TEAL,
+            r"x^2+y^2+z^2 = \frac{4r^2 + (r^2-1)^2}{(r^2+1)^2} = 1",
+            font_size=16, color=C_TEAL,
         )
-        s4 = rich_zh(r"• 补上南极投影 $\mathbf{x}_S$（盖 $S^2\setminus\{S\}$），两张 $C^\infty$ 同胚完美覆盖 $S^2$！", font_size=14, color=C_GREEN)
-        r_in = VGroup(rt, s1, s2, s3, s4).arrange(DOWN, aligned_edge=LEFT, buff=0.22)
-        _fit_w(r_in, 6.20)
+        # Concrete color-locked numeric verification block!
+        num_chk = VGroup(
+            rich_zh(r"代入验算 1（看左图边长！）：$Q=(2,0)$，$r^2=4$", font_size=13, color=C_GOLD, weight="BOLD"),
+            MathTex(
+                r"\mathbf{x}_N(2,0)=\Bigl(\tfrac{4}{5},\,0,\,\tfrac{3}{5}\Bigr),\quad \bigl(\tfrac{4}{5}\bigr)^2+\bigl(\tfrac{3}{5}\bigr)^2=\tfrac{16+9}{25}=1",
+                font_size=16, color=C_GREEN,
+            ),
+            MathTex(
+                r"\pi_N\bigl(\tfrac{4}{5},0,\tfrac{3}{5}\bigr)=\Bigl(\frac{4/5}{1-3/5},\,0\Bigr)=\Bigl(\frac{4/5}{2/5},\,0\Bigr)=(2,0)\;\checkmark",
+                font_size=16, color=C_GOLD,
+            ),
+            rich_zh(r"验算 2：$(1,1)\;(r^2=2) \;\leftrightarrow\; \bigl(\tfrac{2}{3},\,\tfrac{2}{3},\,\tfrac{1}{3}\bigr)\;\;(\tfrac{4+4+1}{9}=1)\;\checkmark$", font_size=13, color=C_BLUE_LIGHT),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.06)
+        r_in = VGroup(rt, s1, s2, s3, num_chk).arrange(DOWN, aligned_edge=LEFT, buff=0.12)
+        _fit_w(r_in, 6.02)
+        if r_in.height > 3.36:
+            r_in.scale_to_fit_height(3.36)
         r_box_eq = RoundedRectangle(
-            corner_radius=0.16, width=6.72, height=3.88,
+            corner_radius=0.16, width=6.55, height=3.86,
             fill_color=C_PANEL_BG, fill_opacity=0.84, stroke_color=C_GOLD, stroke_width=1.5,
-        ).move_to(RIGHT * 2.98 + DOWN * 0.72)
-        r_in.move_to(r_box_eq.get_center()).align_to(r_box_eq.get_left() + RIGHT * 0.26, LEFT)
+        ).move_to(RIGHT * 3.04 + DOWN * 0.80)
+        r_in.move_to(r_box_eq.get_center()).align_to(r_box_eq.get_left() + RIGHT * 0.24, LEFT)
         r_card = VGroup(r_box_eq, r_in)
 
         cap = _swap_caption(
             self, cap,
-            r"顺手推完刚才的球极投影公式：从北极 $N$ 拉一条光线，由绿/大直角三角形相似，三行反解出 $\mathbf{x}_N(u, v)$！",
+            r"看左图绿/金相似直角三角形：当 $Q=(2,0,0)$ 时，绿三角高 $\tfrac{2}{5}$、底 $\tfrac{4}{5}$，金三角高 $1$、底 $2$，比例正好一致！",
         )
-        self.play(FadeIn(lb, lt, eq_line, z_line), Create(circ), FadeIn(n_dot, n_lbl, st_mob, pl, ql), run_time=1.05)
+        self.play(FadeIn(lb, lt, eq_line, z_line), Create(circ), FadeIn(n_dot, n_lbl, st_mob, st_bar), run_time=1.05)
         self.play(FadeIn(r_card[0]), FadeIn(rt, s1), run_time=0.8)
-        self.play(rho_trk.animate.set_value(0.52), run_time=1.8, rate_func=smooth)
         self.play(FadeIn(s2, shift=UP * 0.06), run_time=0.85)
-        self.play(rho_trk.animate.set_value(1.85), run_time=1.7, rate_func=smooth)
-        self.play(FadeIn(s3, shift=UP * 0.05), run_time=0.75)
-        self.play(FadeIn(s4, shift=UP * 0.05), run_time=0.65)
-        self.play(Indicate(s2[1], color=C_GOLD, scale_factor=1.03), run_time=0.65)
-        self.wait(2.1)
+        self.play(FadeIn(s3, shift=UP * 0.05), run_time=0.65)
+        # Lock on Q=(2,0,0) <-> P=(4/5,0,3/5) with on-edge numeric labels synchronized with arithmetic!
+        self.play(FadeIn(ex_edge_tags), FadeIn(num_chk[0], shift=UP * 0.04), run_time=0.75)
+        self.play(FadeIn(num_chk[1], shift=UP * 0.04), Indicate(lbl_sb, color=C_GREEN, scale_factor=1.18), run_time=0.75)
+        self.play(FadeIn(num_chk[2], shift=UP * 0.04), Indicate(lbl_bb, color=C_GOLD, scale_factor=1.18), run_time=0.75)
+        self.wait(1.6)
+        self.play(FadeIn(num_chk[3], shift=UP * 0.04), run_time=0.65)
+        self.wait(1.0)
+        # Then glide dynamically into Southern hemisphere (u=0.50 -> P=(0.80,0,-0.60)) and back to u=2.00!
+        cap = _swap_caption(
+            self, cap,
+            r"拖动 $u$ 实时验算：$u=0.50$ 时落到南半球 $(0.80, 0, -0.60)$，底栏 $x^2+z^2$ 恒等于 $1.00$！补上南极片 $\mathbf{x}_S$ 即盖满 $S^2$。",
+        )
+        self.play(FadeOut(ex_edge_tags), FadeIn(pl, ql), run_time=0.35)
+        self.play(rho_trk.animate.set_value(0.50), run_time=2.2, rate_func=smooth)
+        self.wait(1.1)
+        self.play(rho_trk.animate.set_value(2.00), run_time=1.8, rate_func=smooth)
+        self.wait(1.6)
 
-        pl.clear_updaters()
-        ql.clear_updaters()
+        for m in (pl, ql, st_u, st_x, st_z, st_s):
+            m.clear_updaters()
         self.play(FadeOut(*self.mobjects), run_time=0.6)

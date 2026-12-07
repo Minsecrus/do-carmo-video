@@ -731,7 +731,7 @@ class Act7InversionCalcAndCounterex(Scene):
         _fit_w(pl_ttl, 4.95)
 
         org = panel_l.get_center() + DOWN * 0.14
-        sc = 0.78  # 1 math unit = 0.78 scene units so full [-1.95, 1.95] grid stays razor-straight inside panel!
+        sc = 0.68  # 1 math unit = 0.68 scene units so (2+0.4, 0) = 2.4 stays cleanly inside panel!
         ax_h = Line(org + LEFT * 2.25, org + RIGHT * 2.25, color=AXIS_COLOR, stroke_width=1.2)
         ax_v = Line(org + DOWN * 1.98, org + UP * 1.98, color=AXIS_COLOR, stroke_width=1.2)
         unit_c = Circle(radius=sc, color=C_GOLD, stroke_width=2.6).move_to(org)
@@ -763,20 +763,58 @@ class Act7InversionCalcAndCounterex(Scene):
                     t_range=[-1.95, 1.95], dt=0.08,
                     color=C_PURPLE if c0 > 0 else C_GREEN, stroke_width=1.9, stroke_opacity=0.82,
                 ))
-            # Track a sample pair (1.4, 0.6) -> its inverse
-            xi0, eta0 = 1.40, 0.65
-            p_now = _inv_pt(xi0, eta0, a)
+            # Track clean sample point (2, 0) -> (1/2, 0) with bold oriented red/green frame (Δ=0.52)
+            xi0, eta0 = 2.0, 0.0
+            d_sz = 0.52
             p_src = org + np.array([xi0 * sc, eta0 * sc, 0.0])
-            g.add(DashedLine(org, p_src, color=C_GOLD, stroke_width=1.5, stroke_opacity=0.65))
-            g.add(Dot(p_src, radius=0.055, color=C_PURPLE))
-            g.add(Dot(p_now, radius=0.068, color=C_GOLD))
+            p_now = _inv_pt(xi0, eta0, a)
+            p_rx = _inv_pt(xi0 + d_sz, eta0, a)
+            p_gy = _inv_pt(xi0, eta0 + d_sz, a)
+            p_xy = _inv_pt(xi0 + d_sz, eta0 + d_sz, a)
+            # Bold source square at (2,0) with opaque red/green sides
+            s_rx = org + np.array([(xi0 + d_sz) * sc, eta0 * sc, 0.0])
+            s_gy = org + np.array([xi0 * sc, (eta0 + d_sz) * sc, 0.0])
+            s_xy = org + np.array([(xi0 + d_sz) * sc, (eta0 + d_sz) * sc, 0.0])
+            g.add(Polygon(p_src, s_rx, s_xy, s_gy, fill_color=C_PURPLE, fill_opacity=0.28, stroke_color=C_PURPLE, stroke_width=1.4))
+            g.add(Line(p_src, s_rx, color=C_RED, stroke_width=3.6, stroke_opacity=0.95))
+            g.add(Line(p_src, s_gy, color=C_GREEN, stroke_width=3.6, stroke_opacity=0.95))
+            g.add(DashedLine(p_src, p_now, color=C_GOLD, stroke_width=1.5, stroke_opacity=0.70))
+            g.add(Dot(p_src, radius=0.048, color=C_PURPLE))
+            # Morphing image square drawn ABOVE tiny dot so flipped red edge is never buried!
+            g.add(Dot(p_now, radius=0.036, color=C_GOLD))
+            g.add(Polygon(p_now, p_rx, p_xy, p_gy, fill_color=C_GOLD, fill_opacity=0.52, stroke_color=C_GOLD, stroke_width=1.6))
+            g.add(Line(p_now, p_rx, color=C_RED, stroke_width=3.8))
+            g.add(Line(p_now, p_gy, color=C_GREEN, stroke_width=3.8))
             return g
 
         dyn_grid = always_redraw(_build_inv_grid)
 
-        pl_note = rich_zh(r"单位圆 $r=1$ 逐点不动；圆外 $\leftrightarrow$ 圆内互换", font_size=13, color=C_MUTED).move_to(
+        src_tag = MathTex(r"(2,0)", font_size=14, color=C_PURPLE).move_to(org + np.array([2.0 * sc, -0.32, 0]))
+        src_tag.add_background_rectangle(color=C_PANEL_BG, opacity=0.92, buff=0.035)
+        src_tag.set_z_index(12)
+        img_tag = MathTex(r"(\tfrac{1}{2},0)", font_size=13.5, color=C_GOLD).move_to(org + np.array([0.82, -1.22, 0]))
+        img_tag.add_background_rectangle(color=C_PANEL_BG, opacity=0.94, buff=0.035)
+        img_tag.set_z_index(14)
+        img_ldr = DashedLine(org + np.array([0.5 * sc, -0.05, 0]), img_tag.get_top(), color=C_GOLD, stroke_width=1.4).set_z_index(13)
+
+        # Magnified 4× inset box in upper-right quiet space showing the flipped red (-1/4 left) & green (+1/4 up) frame at (1/2,0)!
+        ins_c = panel_l.get_top() + DOWN * 1.18 + RIGHT * 1.62
+        ins_box = RoundedRectangle(corner_radius=0.10, width=1.68, height=1.24, fill_color="#0F172A", fill_opacity=0.95, stroke_color=C_GOLD, stroke_width=1.4).move_to(ins_c)
+        ins_ttl = rich_zh(r"$(\tfrac{1}{2},0)$ 放大 $4\times$", font_size=10.5, color=C_GOLD, weight="BOLD").move_to(ins_box.get_top() + DOWN * 0.17)
+        io = ins_c + RIGHT * 0.24 + DOWN * 0.34
+        is_sq = Polygon(io, io + LEFT * 0.52, io + LEFT * 0.52 + UP * 0.52, io + UP * 0.52, fill_color=C_GOLD, fill_opacity=0.32, stroke_color=C_GOLD, stroke_width=1.2)
+        ia_r = Arrow(io, io + LEFT * 0.56, buff=0, color=C_RED, stroke_width=3.2, tip_length=0.10)
+        ia_g = Arrow(io, io + UP * 0.56, buff=0, color=C_GREEN, stroke_width=3.2, tip_length=0.10)
+        il_r = MathTex(r"-\tfrac{1}{4}", font_size=11, color=C_RED).next_to(ia_r, DOWN, buff=0.03)
+        il_g = MathTex(r"+\tfrac{1}{4}", font_size=11, color=C_GREEN).next_to(ia_g, RIGHT, buff=0.03)
+        ins_ldr = DashedLine(org + np.array([0.5 * sc, 0.08, 0]), ins_box.get_corner(DOWN + LEFT) + RIGHT * 0.15, color=C_RED, stroke_width=1.4)
+        flip_tag = VGroup(ins_ldr, ins_box, ins_ttl, is_sq, ia_r, ia_g, il_r, il_g, Dot(io, radius=0.035, color=C_GOLD)).set_z_index(15)
+        img_tag = VGroup(img_ldr, img_tag).set_z_index(14)
+
+        pl_note = rich_zh(r"$(2,0)\mapsto(\tfrac{1}{2},0)$：边长缩 $\tfrac{1}{4}$、红边反向、面积缩 $\tfrac{1}{16}$", font_size=12, color=C_GOLD).move_to(
             panel_l.get_bottom() + UP * 0.24
         )
+        _fit_w(pl_note, 5.05)
 
         # Right column: exact derivation card
         c_title = rich_zh(r"球面 $S^2$ 双球极投影的参数变换推导", font_size=18, color=C_GOLD, weight="BOLD")
@@ -804,17 +842,23 @@ class Act7InversionCalcAndCounterex(Scene):
             r"\det(dh) = \frac{-(\xi^2-\eta^2)^2 - 4\xi^2\eta^2}{\rho^8} = -\frac{(\xi^2+\eta^2)^2}{\rho^8} = -\frac{1}{\rho^4} < 0",
             font_size=20, color=C_GREEN,
         )
-        eq6 = rich_zh(
-            r"• $h \in C^\infty(\mathbb{R}^2\setminus\{0\})$ 且 $h^{-1} = h$（对合微分同胚）！"
-            + "\n"
-            + r"• 负号 $\det(dh)<0$ 说明反转定向（将 $\mathbf{y}$ 改为 $-2\eta$ 即得全纯 $w = 1/\zeta$）！",
-            font_size=13, color=C_TEAL, aligned_edge=LEFT,
-        )
+        eq6 = VGroup(
+            rich_zh(r"代入左图紫点 $(\xi,\eta)=(2,0)$（$\rho^2=4,\,\rho^4=16$）：", font_size=13, color=C_GOLD, weight="BOLD"),
+            MathTex(
+                r"(2,0)\xrightarrow{\mathbf{y}}\bigl(\tfrac{4}{5},0,-\tfrac{3}{5}\bigr)\xrightarrow{\mathbf{x}^{-1}}\bigl(\tfrac{1}{2},0\bigr),\quad "
+                r"dh(2,0)=\begin{pmatrix}-\tfrac{1}{4} & 0\\ 0 & \tfrac{1}{4}\end{pmatrix}",
+                font_size=16, color=C_GOLD,
+            ),
+            rich_zh(r"• 红边乘 $-\tfrac{1}{4}$（朝左翻转！）、绿边乘 $+\tfrac{1}{4}$，$\det=-\tfrac{1}{16}<0$（反定向）", font_size=12, color=C_TEAL),
+            rich_zh(r"• 再验 $(1,1)\mapsto(\tfrac{1}{2},\tfrac{1}{2})$：$dh=\begin{pmatrix}0&-1/2\\-1/2&0\end{pmatrix},\;\det=-\tfrac{1}{4}$", font_size=12, color=C_BLUE_LIGHT),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.05)
 
         der_rows = [c_title, eq1, eq2, eq3, eq4_t, eq4, eq5, eq6]
         for row in der_rows:
             _fit_w(row, 6.75)
-        der_grp = VGroup(*der_rows).arrange(DOWN, aligned_edge=LEFT, buff=0.18)
+        der_grp = VGroup(*der_rows).arrange(DOWN, aligned_edge=LEFT, buff=0.14)
+        if der_grp.height > 4.72:
+            der_grp.scale_to_fit_height(4.72)
         der_card_box = RoundedRectangle(
             corner_radius=0.16, width=7.25, height=5.12,
             fill_color=C_PANEL_BG, fill_opacity=0.86, stroke_color=C_GOLD, stroke_width=1.5,
@@ -822,34 +866,36 @@ class Act7InversionCalcAndCounterex(Scene):
         der_grp.move_to(der_card_box.get_center())
 
         self.play(
-            FadeIn(panel_l, pl_ttl, ax_h, ax_v, dyn_grid, unit_c, unit_lbl, hole, pl_note),
+            FadeIn(panel_l, pl_ttl, ax_h, ax_v, dyn_grid, unit_c, unit_lbl, hole, src_tag, pl_note),
             FadeIn(der_card_box, c_title),
             run_time=0.85,
         )
-        self.bring_to_front(unit_c, unit_lbl, hole)
+        self.bring_to_front(unit_c, unit_lbl, hole, src_tag)
         self.play(FadeIn(eq1, shift=UP * 0.08), run_time=0.65)
         self.play(FadeIn(eq2, shift=UP * 0.08), run_time=0.65)
         self.play(FadeIn(eq3, shift=UP * 0.08), run_time=0.75)
 
         cap = _swap_caption(
             self, cap,
-            r"代入 $1-z$ 后分母 $\xi^2+\eta^2+1$ 神奇约掉，恰好得到单位圆反演 $h(\xi,\eta)=(\xi,\eta)/(\xi^2+\eta^2)$！看左侧网格形变：",
+            r"盯住 $(2,0)$ 处带红/绿边的小方格！经圆反演后它落到 $(\tfrac{1}{2},0)$，边长缩成 $\tfrac{1}{4}$，而且红边反向朝左！",
         )
-        self.play(t_trk.animate.set_value(1.0), run_time=2.3, rate_func=smooth)
-        self.wait(0.5)
+        self.play(t_trk.animate.set_value(1.0), run_time=2.8, rate_func=smooth)
+        self.play(FadeIn(img_tag, flip_tag), run_time=0.45)
+        self.bring_to_front(img_tag, flip_tag)
+        self.wait(0.8)
 
         cap = _swap_caption(
             self, cap,
-            r"验算 Jacobian：$\det(dh) = -1/(\xi^2+\eta^2)^2$ 在 $\mathbb{R}^2\setminus\{0\}$ 处处非零！负号还预示了 §2-6 的定向反转。",
+            r"代入算出 $dh(2,0)=\mathrm{diag}(-\tfrac{1}{4},+\tfrac{1}{4})$：负号正好对应左图红边反向，$\det=-\tfrac{1}{16}$ 就是面积缩 $16$ 倍并反定向！",
         )
         self.play(FadeIn(eq4_t, eq4, shift=UP * 0.08), run_time=0.75)
         self.play(FadeIn(eq5, shift=UP * 0.08), run_time=0.75)
-        self.play(Indicate(eq5, color=C_GOLD, scale_factor=1.03), run_time=0.55)
-        self.play(FadeIn(eq6, shift=UP * 0.08), run_time=0.7)
-        self.wait(1.6)
+        self.play(FadeIn(eq6, shift=UP * 0.08), run_time=0.85)
+        self.play(Indicate(eq6[1], color=C_GOLD, scale_factor=1.03), Indicate(ia_r, color=C_RED, scale_factor=1.18), run_time=0.7)
+        self.wait(2.4)
 
         # ---- PART B: Non-regular counterexample y(ξ, η) = (ξ³, η, 0) ----
-        part_a = VGroup(panel_l, pl_ttl, ax_h, ax_v, unit_c, unit_lbl, dyn_grid, hole, pl_note, der_card_box, der_grp)
+        part_a = VGroup(panel_l, pl_ttl, ax_h, ax_v, unit_c, unit_lbl, dyn_grid, hole, src_tag, img_tag, flip_tag, pl_note, der_card_box, der_grp)
         self.play(FadeOut(part_a), run_time=0.5)
 
         ce_banner_in = rich_zh(
@@ -898,7 +944,7 @@ class Act7InversionCalcAndCounterex(Scene):
         tan2 = DashedLine(o2 + DOWN * 0.85, o2 + UP * 0.85, color=C_RED, stroke_width=2.4)
         o2_dot = glowing_dot(o2, color=C_RED, radius=0.06)
         t2_hd = MathTex(r"\xi = u^{1/3} \; (\notin C^1!)", font_size=18, color=C_RED).move_to(o2 + UP * 1.56)
-        t2_ft = rich_zh(r"$(h^{-1})'(0) = +\infty$（不可微）", font_size=13, color=C_RED).move_to(o2 + DOWN * 1.50)
+        t2_ft = rich_zh(r"$u=0.001\Rightarrow \frac{u^{1/3}}{u}=\frac{0.1}{0.001}=100\to\infty$", font_size=11, color=C_RED).move_to(o2 + DOWN * 1.50)
 
         mid_sep = DashedLine(g_box.get_top() + DOWN * 0.35, g_box.get_bottom() + UP * 0.35, color=C_PANEL_BORDER, stroke_width=1.2)
 

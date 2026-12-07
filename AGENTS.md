@@ -17,7 +17,17 @@
 - **可视化与严格推导并重（既不放 PPT，也不跳步）**：本工程的核心价值是 **3Blue1Brown 风格的动态几何可视化** 与 **严谨完整的数学公式推导** 双线并行——两者同等重要。对于核心定义与定理证明，既要把每一步证明的几何/物理机制做成看得见、动起来的动画（例如条带扫面积、双向量夹角归零与形变、电荷/力矩平衡、旋转光束投影带宽同步积分、内接折线加密逼近、滚动切线与半平面、3D 高度围栏与升维柱面等），也要**完整、逐行地推导出关键公式、符号验算、边界与取等条件**；禁止只放静态小图配一整块多行公式卡片（PPT 式堆字），也禁止只演定性动画而省略严格证明，更禁止靠干等 `self.wait()` 硬拉时长。
 - **时长由内容量自然决定**：严禁为了凑固定时长（如硬压进 1–2 分钟）或凑固定幕数而删减核心内容。概念较轻的小节可以精炼紧凑；内容厚重的大节（如 §1-5 Frenet 标架、§1-7 平面曲线整体性质、§2-5 第一基本形式、§3-3 高斯曲率、§4-3 高斯绝妙定理、§4-5 Gauss-Bonnet 定理等）应按需拆分更多幕（不设幕数上限），充分展开、把道理讲透。
 - **例子驱动直觉**：严格贴合 do Carmo 原书，**该举例子的时候必须举例子**——每引入一个核心定义或定理，尽量配套直观的**几何正例、具体计算例、以及反例/退化情形**（例如为什么缺了某个条件结论就会失效），帮助观众真正建立几何直觉，而不只是罗列抽象公式。
-- **逐行推进与节奏呼吸**：关键推导配合动画逐行渐显并高亮消项（注意同一 `self.play` 中勿同时对父组 `FadeIn` 与子项 `Indicate`，需拆成顺序两步）；核心转折、对照画面与重要定理处留足消化停顿。
+- **具体数值手算与“数-色-形”强绑定（铁律）**：严禁整节停留在纯符号推导（只写 `x_u, J_h, dF_p, dφ_p, E, F, G` 而不代入任何具体数字）。每节核心定义、矩阵/行列式、定理证明与反例**必须**配套**心算友好的具体数值手算**（优先用小整数、勾股分数如 $(3/5,0,4/5)$ 或 $(2/3,2/3,1/3)$、特殊角如 $60^\circ$，避免 `0.62`、`1.38`、`0.42` 等难心算参数，且优先用同一批“老熟人曲面/点”跨节串联），并严格遵守四条可视化绑定原则：
+  1. **左图右算（拒绝纯公式 PPT 卡）**：手算幕统一采用**左半屏几何图（约 52%）+ 右半屏逐行算式（约 44%）**，不堆满全屏纯文字公式卡；
+  2. **同色锁定**：算式里的每个向量、分量、边长、夹角、面积与图里对应的箭头、线段、扇形、阴影使用**完全相同的颜色**；
+  3. **同拍联动**：算式每亮出一行数字，图里对应对象**同一拍**生长、投影、高亮或变形；3D 镜头在需要核对数值的定格瞬间**先停转 2–3 秒**；
+  4. **就近标尺 & 输入输出成对上屏**：数值标签尽量贴在对应箭头/边/阴影旁（或用细引线指向）；凡出现动态 `DecimalNumber` 跳数，**必须同时上屏显式公式与当前输入变量**（如 `(u, v)`、纬度 `φ`、半径 `a, r`），且画面几何尺寸与屏幕数字严格一致，让观众随时暂停都能按计算器验算。
+- **3D 真渲染与几何一致性铁律（所讲即所见、所画即所算）**：
+  - **3D 曲面/空间对象一律真 3D 渲染**：凡涉及 3D 曲面、空间曲线、切平面、法向量、空间投影的场景——**包括“左图右算”的数值手算幕**——一律使用 **ManimGL 真实 3D 渲染**（左半屏真实 3D 舞台 + 右半屏 `fix_in_frame()` 固定公式卡），并配合**适度平滑的原地旋转**（如正斜视 + 掠射侧视）展现立体深度与相切/垂直关系（旋转时将 3D 中心锁定在左半屏防撞公式卡，核对数值时停转 2–3 秒）。**严禁**用 Manim CE 2D 多边形和手填屏幕坐标凑“伪透视示意图”。
+  - **实体一致（所讲即所见）**：公式与解说提到的曲面、曲线、点、切平面、法线必须在画面中真实画全且一眼可辨（例如讲抛物面 $z=x^2+y^2$ 处切平面时，必须画出带纬圈/经线/开口轮廓的抛物面本体与坐标轴，禁止只画一块孤立的切平面）。
+  - **度量一致（真比例、真夹角）**：3D 坐标轴默认 **1:1 等比**，所有曲面、曲线、切平面与向量必须由真实数学坐标直接算出；若因构图需要缩短箭头，须对同组向量施加**统一缩放系数**并在画面角落注明（如“向量统一按 $1/2$ 比例绘制”），严禁长短倒置、锐角画成钝角、陡峭切面画成水平板。
+  - **定向一致（真朝向、真凹凸）**：法向量正负号、叉积右手法则（如 $\mathbf{x}_u\wedge\mathbf{x}_v$ 朝内 vs $\nabla F$ 朝外）、以及曲线/曲面弯曲方向（$\alpha''(0)$ 与法向点积符号）必须与算式严格一致，杜绝“箭头画反、法向与凹凸同侧”等几何矛盾。
+- **逐行推进与节奏呼吸**：关键推导配合动画逐行渐显并高亮消项（注意同一 `self.play` 中勿同时对父组 `FadeIn` 与子项 `Indicate`，需拆成顺序两步）；核心转折、对照画面与重要定理处留足消化停顿（避免整张多行卡片一闪而过、每幕仅 ~10 秒的快闪节奏）。
 
 ---
 
@@ -28,7 +38,7 @@
 | 环境 | 引擎 | 适用场景 | 渲染后端 |
 | :--- | :--- | :--- | :--- |
 | `.venv` | Manim Community (`manim`) | 2D 矢量图、公式推导、文字排版、对比动画 | Cairo CPU（多核并行，每幕独立 `--media_dir` 防 Windows MiKTeX 文件锁冲突） |
-| `.venv-gl` | ManimGL (`manimgl`) | 3D 曲线、3D 曲面、实时光照着色、相机环绕 | OpenGL GPU（走 `custom_config.yml`，提速 ~15–20×） |
+| `.venv-gl` | ManimGL (`manimgl`) | 3D 曲线、3D 曲面、切平面/法向手算幕（左 3D 右公式）、实时光照着色、相机环绕 | OpenGL GPU（走 `custom_config.yml`，提速 ~15–20×） |
 
 - 新剧集应在 `render.py` 的 `EPISODES` 中注册为 `ActSpec` 列表；`common/smart_render.py` 会通过 AST 静态分析自动将 2D 幕分配到 CPU 并行队列、3D 幕分配到 GPU 队列，**CPU 与 GPU 并发渲染**，最后由 `ffmpeg` 自动统一规格并无缝拼接。
 - 复用公共样式库：Manim CE 幕统一导入 `common/style.py`，ManimGL 幕统一导入 `common/style_gl.py`。
@@ -94,6 +104,7 @@
 | :--- | :--- |
 | `D:\Projects\videos\ch01_curves\` | 第一章《曲线》各节 Manim CE（2D）与 ManimGL（3D `*_gl.py`）动画脚本 |
 | `D:\Projects\videos\ch02_surfaces\` | 第二章《正则曲面》各节 Manim CE（2D）与 ManimGL（3D `*_gl.py`）动画脚本 |
+| `D:\Projects\videos\ch03_gauss_map\` | 第三章《高斯映射的几何》各节 Manim CE（2D）与 ManimGL（3D `*_gl.py`）动画脚本 |
 | `D:\Projects\videos\common\` | 公共样式与渲染核心（`style.py`、`style_gl.py`、`smart_render.py`） |
 | `D:\Projects\videos\render.py` | 全剧集注册表（`EPISODES`）与统一双引擎 CLI 渲染入口 |
 | `D:\Projects\videos\custom_config.yml` | ManimGL OpenGL 全局配置（背景色、`60fps`、`empty_ctex`、`Noto Sans SC`） |
@@ -122,14 +133,14 @@
 - [x] **§2-3** 参数变换与曲面上的可微函数（Change of Parameters; Differentiable Functions on Surfaces）→ `s2_3`
 - [x] **§2-4** 切平面与映射的微分（The Tangent Plane; The Differential of a Map）→ `s2_4`
 - [x] **§2-5** 第一基本形式与面积（The First Fundamental Form; Area）→ `s2_5`
-- [ ] **§2-6** 曲面的定向（Orientation of Surfaces）
-- [ ] **§2-7** 紧致可定向曲面的刻画（A Characterization of Compact Orientable Surfaces）
-- [ ] **§2-8** 面积的几何定义（A Geometric Definition of Area）
+- [x] **§2-6** 曲面的定向（Orientation of Surfaces）→ `s2_6`
+- [x] **§2-7** 紧致可定向曲面的刻画（A Characterization of Compact Orientable Surfaces）→ `s2_7`
+- [x] **§2-8** 面积的几何定义（A Geometric Definition of Area）→ `s2_8`
 - [ ] *附录*：连续性与可微性简要回顾（Appendix: A Brief Review of Continuity and Differentiability）
 
 ### 第三章：高斯映射的几何（Chapter 3: The Geometry of the Gauss Map）
-- [ ] **§3-1** 引言（Introduction）
-- [ ] **§3-2** 高斯映射的定义及其基本性质（The Definition of the Gauss Map and Its Fundamental Properties）
+- [ ] **§3-1** 引言（Introduction）*（核心思想已融入 `s3_2` 第 1 幕）*
+- [x] **§3-2** 高斯映射的定义及其基本性质（The Definition of the Gauss Map and Its Fundamental Properties）→ `s3_2`
 - [ ] **§3-3** 局部坐标下的高斯映射（The Gauss Map in Local Coordinates）
 - [ ] **§3-4** 向量场（Vector Fields）
 - [ ] **§3-5** 直纹面与极小曲面（Ruled Surfaces and Minimal Surfaces）
